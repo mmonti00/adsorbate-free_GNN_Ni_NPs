@@ -2,16 +2,16 @@
 
 ## Input files
 
-- NP: `dataset_NPs_M6_energy_model.extxyz` — 1,865 frames, containing Ni25/30/35/40/45/47/50.
+- NP: `dataset_NPs_M6_energy_model.extxyz` — 1,861 frames, containing Ni25/30/35/40/45/47/50.
 - Slabs: `dataset_SLABs_M6_energy_model.extxyz` — 216 frames, Ni(111) (90) and Ni(100) (126).
-- Total: 2,081 frames, including all records in the dataset files.
+- Total: 2,077 frames, including all records in the dataset files.
 
 ## Implemented assignment
 
 - Nearest Ni contacts to O and adsorbed H, with minimum-image distances for periodic triclinic slab cells.
 - Standard cutoffs: O = 2.20 Å, H = 2.00 Å. Ordinary T, B, H sites correspond to 1, 2, 3 Ni contacts; at most the three nearest ordinary contacts are retained.
 - Extended F cutoffs: O = 2.30 Å, H = 2.20 Å; exactly 4 contacts within an extended cutoff and at least 2 within the corresponding short cutoff, otherwise ordinary assignment.
-- The hydrogen closest to O is the OH hydrogen; the other is adsorbed H. In one NP frame neither H lies within O–H bonding distance; the same closest-H rule is applied to it.
+- The hydrogen closest to O is the OH hydrogen; the other is adsorbed H.
 - Motif/anchor stability defined by exact equality with assignments at the corresponding baseline thresholds, within each fixed frame; no models are retrained.
 
 The implemented hybrid rule reproduces the motif counts obtained with the assignment used in the training scripts: at standard H cutoffs of 1.90 and 2.00 Å with O = 2.20 Å, all 13 motif populations agree.
@@ -25,18 +25,18 @@ The implemented hybrid rule reproduces the motif counts obtained with the assign
 
 Key results:
 
-| Standard O/H cutoffs (Å) | NP altered motifs (n/1865) | NP % | Slab altered motifs (n/216) | Slab % |
+| Standard O/H cutoffs (Å) | NP altered motifs (n/1861) | NP % | Slab altered motifs (n/216) | Slab % |
 |:--|--:|--:|--:|--:|
-| 2.20 / 1.90 | 29 | 1.55 | 0 | 0.00 |
+| 2.20 / 1.90 | 29 | 1.56 | 0 | 0.00 |
 | 2.20 / 1.95 | 14 | 0.75 | 0 | 0.00 |
 | 2.20 / 2.05 | 3 | 0.16 | 0 | 0.00 |
 | 2.20 / 2.10 | 4 | 0.21 | 0 | 0.00 |
 | 2.15 / 2.00 | 9 | 0.48 | 0 | 0.00 |
-| 2.25 / 2.00 | 2 | 0.11 | 0 | 0.00 |
+| 2.25 / 2.00 | 1 | 0.05 | 0 | 0.00 |
 | 2.10 / 2.00 | 60 | 3.22 | 34 | 15.74 |
-| 2.10 / 1.90 | 87 | 4.66 | 34 | 15.74 |
+| 2.10 / 1.90 | 87 | 4.67 | 34 | 15.74 |
 
-At any point of the ±0.05 Å by ±0.05 Å grid about the baseline, no more than 23/1865 NP motifs (1.23%) change and zero slab motifs change. Across the full ±0.10 Å grid, up to 87/1865 NP motifs change (4.66%), and up to 34/216 slab motifs change (15.74%). All 34 slab changes are Ni(100), and only occur when O short cutoff is 2.10 Å. Those slab shifts mainly involve loss or relabeling of nominal fourfold sites, as the requirement of at least two short O contacts is no longer met. For every standard-cutoff grid cell, exact anchor-set changes coincided with motif-label changes, and there were no additional configurations with unchanged motif but changed anchor identities.
+At any point of the ±0.05 Å by ±0.05 Å grid about the baseline, no more than 23/1861 NP motifs (1.24%) change and zero slab motifs change. Across the full ±0.10 Å grid, up to 87/1861 NP motifs change (4.67%), and up to 34/216 slab motifs change (15.74%). All 34 slab changes are Ni(100), and only occur when O short cutoff is 2.10 Å. Those slab shifts mainly involve loss or relabeling of nominal fourfold sites, as the requirement of at least two short O contacts is no longer met. For every standard-cutoff grid cell, exact anchor-set changes coincided with motif-label changes, and there were no additional configurations with unchanged motif but changed anchor identities.
 
 At O = 2.20 Å, changing H from 2.00 to 1.90 changes exactly 29 NP motifs: 4 BH→BB, 22 HH→HB, 3 TH→TB. Slab labels are all unchanged.
 
@@ -45,8 +45,8 @@ At O = 2.20 Å, changing H from 2.00 to 1.90 changes exactly 29 NP motifs: 4 BH�
 - Standard O and H cutoffs fixed at 2.20 and 2.00 Å.
 - Extended O = 2.20, 2.25, 2.30, 2.35, 2.40 Å.
 - Extended H = 2.10, 2.15, 2.20, 2.25, 2.30 Å.
-- At every point within ±0.05 Å of the extended baseline (O = 2.30, H = 2.20 Å), **all 2,081 assignments are unchanged**.
-- Across the ±0.10 Å extended grid, the most changed motifs occur at extended O = 2.20 and extended H = 2.10 Å: 3/1865 NPs (0.16%) and 6/216 slabs (2.78%).
+- At every point within ±0.05 Å of the extended baseline (O = 2.30, H = 2.20 Å), **all 2,077 assignments are unchanged**.
+- Across the ±0.10 Å extended grid, the most changed motifs occur at extended O = 2.20 and extended H = 2.10 Å: 3/1861 NPs (0.16%) and 6/216 slabs (2.78%).
 
 ## Motif-energy interpretation
 

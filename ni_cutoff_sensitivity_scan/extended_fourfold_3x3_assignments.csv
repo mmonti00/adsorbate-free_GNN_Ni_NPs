@@ -104,7 +104,6 @@ NP,Ni25_conf1_0111,2.25,2.15,HH,HH,False,False
 NP,Ni25_conf1_0112,2.25,2.15,HB,HB,False,False
 NP,Ni25_conf1_0113,2.25,2.15,HH,HH,False,False
 NP,Ni25_conf1_0114,2.25,2.15,HB,HB,False,False
-NP,Ni25_conf1_0115,2.25,2.15,BB,BB,False,False
 NP,Ni25_conf1_0116,2.25,2.15,HH,HH,False,False
 NP,Ni25_conf1_0117,2.25,2.15,BB,BB,False,False
 NP,Ni25_conf1_0118,2.25,2.15,BB,BB,False,False
@@ -1494,7 +1493,6 @@ NP,Ni30_conf1_1971,2.25,2.15,HB,HB,False,False
 NP,Ni30_conf1_1973,2.25,2.15,BH,BH,False,False
 NP,Ni30_conf1_1974,2.25,2.15,BH,BH,False,False
 NP,Ni30_conf1_1975,2.25,2.15,BB,BB,False,False
-NP,Ni30_conf1_1977,2.25,2.15,HH,HH,False,False
 NP,Ni30_conf1_1978,2.25,2.15,BB,BB,False,False
 NP,Ni30_conf1_1979,2.25,2.15,BH,BH,False,False
 NP,Ni30_conf1_1981,2.25,2.15,BH,BH,False,False
@@ -1717,7 +1715,6 @@ NP,Ni45_conf1_0050,2.25,2.15,BF,BF,False,False
 NP,Ni45_conf1_0051,2.25,2.15,BF,BF,False,False
 NP,Ni45_conf1_0052,2.25,2.15,BH,BH,False,False
 NP,Ni45_conf1_0053,2.25,2.15,BH,BH,False,False
-NP,Ni45_conf1_0054,2.25,2.15,BH,BH,False,False
 NP,Ni45_conf1_0055,2.25,2.15,BH,BH,False,False
 NP,Ni45_conf1_0056,2.25,2.15,BH,BH,False,False
 NP,Ni45_conf1_0057,2.25,2.15,BH,BH,False,False
@@ -1741,7 +1738,6 @@ NP,Ni45_conf1_0074,2.25,2.15,BH,BH,False,False
 NP,Ni45_conf1_0075,2.25,2.15,BH,BH,False,False
 NP,Ni45_conf1_0076,2.25,2.15,BH,BH,False,False
 NP,Ni45_conf1_0077,2.25,2.15,BH,BH,False,False
-NP,Ni45_conf1_0078,2.25,2.15,HB,HB,False,False
 NP,Ni45_conf1_0079,2.25,2.15,BH,BH,False,False
 NP,Ni45_conf1_0080,2.25,2.15,BB,BB,False,False
 NP,Ni47_conf1_50,2.25,2.15,HH,HH,False,False
@@ -2185,7 +2181,6 @@ NP,Ni25_conf1_0111,2.25,2.2,HH,HH,False,False
 NP,Ni25_conf1_0112,2.25,2.2,HB,HB,False,False
 NP,Ni25_conf1_0113,2.25,2.2,HH,HH,False,False
 NP,Ni25_conf1_0114,2.25,2.2,HB,HB,False,False
-NP,Ni25_conf1_0115,2.25,2.2,BB,BB,False,False
 NP,Ni25_conf1_0116,2.25,2.2,HH,HH,False,False
 NP,Ni25_conf1_0117,2.25,2.2,BB,BB,False,False
 NP,Ni25_conf1_0118,2.25,2.2,BB,BB,False,False
@@ -3575,7 +3570,6 @@ NP,Ni30_conf1_1971,2.25,2.2,HB,HB,False,False
 NP,Ni30_conf1_1973,2.25,2.2,BH,BH,False,False
 NP,Ni30_conf1_1974,2.25,2.2,BH,BH,False,False
 NP,Ni30_conf1_1975,2.25,2.2,BB,BB,False,False
-NP,Ni30_conf1_1977,2.25,2.2,HH,HH,False,False
 NP,Ni30_conf1_1978,2.25,2.2,BB,BB,False,False
 NP,Ni30_conf1_1979,2.25,2.2,BH,BH,False,False
 NP,Ni30_conf1_1981,2.25,2.2,BH,BH,False,False
@@ -3798,7 +3792,6 @@ NP,Ni45_conf1_0050,2.25,2.2,BF,BF,False,False
 NP,Ni45_conf1_0051,2.25,2.2,BF,BF,False,False
 NP,Ni45_conf1_0052,2.25,2.2,BH,BH,False,False
 NP,Ni45_conf1_0053,2.25,2.2,BH,BH,False,False
-NP,Ni45_conf1_0054,2.25,2.2,BH,BH,False,False
 NP,Ni45_conf1_0055,2.25,2.2,BH,BH,False,False
 NP,Ni45_conf1_0056,2.25,2.2,BH,BH,False,False
 NP,Ni45_conf1_0057,2.25,2.2,BH,BH,False,False
@@ -3822,7 +3815,6 @@ NP,Ni45_conf1_0074,2.25,2.2,BH,BH,False,False
 NP,Ni45_conf1_0075,2.25,2.2,BH,BH,False,False
 NP,Ni45_conf1_0076,2.25,2.2,BH,BH,False,False
 NP,Ni45_conf1_0077,2.25,2.2,BH,BH,False,False
-NP,Ni45_conf1_0078,2.25,2.2,HB,HB,False,False
 NP,Ni45_conf1_0079,2.25,2.2,BH,BH,False,False
 NP,Ni45_conf1_0080,2.25,2.2,BB,BB,False,False
 NP,Ni47_conf1_50,2.25,2.2,HH,HH,False,False
@@ -4266,7 +4258,6 @@ NP,Ni25_conf1_0111,2.25,2.25,HH,HH,False,False
 NP,Ni25_conf1_0112,2.25,2.25,HB,HB,False,False
 NP,Ni25_conf1_0113,2.25,2.25,HH,HH,False,False
 NP,Ni25_conf1_0114,2.25,2.25,HB,HB,False,False
-NP,Ni25_conf1_0115,2.25,2.25,BB,BB,False,False
 NP,Ni25_conf1_0116,2.25,2.25,HH,HH,False,False
 NP,Ni25_conf1_0117,2.25,2.25,BB,BB,False,False
 NP,Ni25_conf1_0118,2.25,2.25,BB,BB,False,False
@@ -5656,7 +5647,6 @@ NP,Ni30_conf1_1971,2.25,2.25,HB,HB,False,False
 NP,Ni30_conf1_1973,2.25,2.25,BH,BH,False,False
 NP,Ni30_conf1_1974,2.25,2.25,BH,BH,False,False
 NP,Ni30_conf1_1975,2.25,2.25,BB,BB,False,False
-NP,Ni30_conf1_1977,2.25,2.25,HH,HH,False,False
 NP,Ni30_conf1_1978,2.25,2.25,BB,BB,False,False
 NP,Ni30_conf1_1979,2.25,2.25,BH,BH,False,False
 NP,Ni30_conf1_1981,2.25,2.25,BH,BH,False,False
@@ -5879,7 +5869,6 @@ NP,Ni45_conf1_0050,2.25,2.25,BF,BF,False,False
 NP,Ni45_conf1_0051,2.25,2.25,BF,BF,False,False
 NP,Ni45_conf1_0052,2.25,2.25,BH,BH,False,False
 NP,Ni45_conf1_0053,2.25,2.25,BH,BH,False,False
-NP,Ni45_conf1_0054,2.25,2.25,BH,BH,False,False
 NP,Ni45_conf1_0055,2.25,2.25,BH,BH,False,False
 NP,Ni45_conf1_0056,2.25,2.25,BH,BH,False,False
 NP,Ni45_conf1_0057,2.25,2.25,BH,BH,False,False
@@ -5903,7 +5892,6 @@ NP,Ni45_conf1_0074,2.25,2.25,BH,BH,False,False
 NP,Ni45_conf1_0075,2.25,2.25,BH,BH,False,False
 NP,Ni45_conf1_0076,2.25,2.25,BH,BH,False,False
 NP,Ni45_conf1_0077,2.25,2.25,BH,BH,False,False
-NP,Ni45_conf1_0078,2.25,2.25,HB,HB,False,False
 NP,Ni45_conf1_0079,2.25,2.25,BH,BH,False,False
 NP,Ni45_conf1_0080,2.25,2.25,BB,BB,False,False
 NP,Ni47_conf1_50,2.25,2.25,HH,HH,False,False
@@ -6347,7 +6335,6 @@ NP,Ni25_conf1_0111,2.3,2.15,HH,HH,False,False
 NP,Ni25_conf1_0112,2.3,2.15,HB,HB,False,False
 NP,Ni25_conf1_0113,2.3,2.15,HH,HH,False,False
 NP,Ni25_conf1_0114,2.3,2.15,HB,HB,False,False
-NP,Ni25_conf1_0115,2.3,2.15,BB,BB,False,False
 NP,Ni25_conf1_0116,2.3,2.15,HH,HH,False,False
 NP,Ni25_conf1_0117,2.3,2.15,BB,BB,False,False
 NP,Ni25_conf1_0118,2.3,2.15,BB,BB,False,False
@@ -7737,7 +7724,6 @@ NP,Ni30_conf1_1971,2.3,2.15,HB,HB,False,False
 NP,Ni30_conf1_1973,2.3,2.15,BH,BH,False,False
 NP,Ni30_conf1_1974,2.3,2.15,BH,BH,False,False
 NP,Ni30_conf1_1975,2.3,2.15,BB,BB,False,False
-NP,Ni30_conf1_1977,2.3,2.15,HH,HH,False,False
 NP,Ni30_conf1_1978,2.3,2.15,BB,BB,False,False
 NP,Ni30_conf1_1979,2.3,2.15,BH,BH,False,False
 NP,Ni30_conf1_1981,2.3,2.15,BH,BH,False,False
@@ -7960,7 +7946,6 @@ NP,Ni45_conf1_0050,2.3,2.15,BF,BF,False,False
 NP,Ni45_conf1_0051,2.3,2.15,BF,BF,False,False
 NP,Ni45_conf1_0052,2.3,2.15,BH,BH,False,False
 NP,Ni45_conf1_0053,2.3,2.15,BH,BH,False,False
-NP,Ni45_conf1_0054,2.3,2.15,BH,BH,False,False
 NP,Ni45_conf1_0055,2.3,2.15,BH,BH,False,False
 NP,Ni45_conf1_0056,2.3,2.15,BH,BH,False,False
 NP,Ni45_conf1_0057,2.3,2.15,BH,BH,False,False
@@ -7984,7 +7969,6 @@ NP,Ni45_conf1_0074,2.3,2.15,BH,BH,False,False
 NP,Ni45_conf1_0075,2.3,2.15,BH,BH,False,False
 NP,Ni45_conf1_0076,2.3,2.15,BH,BH,False,False
 NP,Ni45_conf1_0077,2.3,2.15,BH,BH,False,False
-NP,Ni45_conf1_0078,2.3,2.15,HB,HB,False,False
 NP,Ni45_conf1_0079,2.3,2.15,BH,BH,False,False
 NP,Ni45_conf1_0080,2.3,2.15,BB,BB,False,False
 NP,Ni47_conf1_50,2.3,2.15,HH,HH,False,False
@@ -8428,7 +8412,6 @@ NP,Ni25_conf1_0111,2.3,2.2,HH,HH,False,False
 NP,Ni25_conf1_0112,2.3,2.2,HB,HB,False,False
 NP,Ni25_conf1_0113,2.3,2.2,HH,HH,False,False
 NP,Ni25_conf1_0114,2.3,2.2,HB,HB,False,False
-NP,Ni25_conf1_0115,2.3,2.2,BB,BB,False,False
 NP,Ni25_conf1_0116,2.3,2.2,HH,HH,False,False
 NP,Ni25_conf1_0117,2.3,2.2,BB,BB,False,False
 NP,Ni25_conf1_0118,2.3,2.2,BB,BB,False,False
@@ -9818,7 +9801,6 @@ NP,Ni30_conf1_1971,2.3,2.2,HB,HB,False,False
 NP,Ni30_conf1_1973,2.3,2.2,BH,BH,False,False
 NP,Ni30_conf1_1974,2.3,2.2,BH,BH,False,False
 NP,Ni30_conf1_1975,2.3,2.2,BB,BB,False,False
-NP,Ni30_conf1_1977,2.3,2.2,HH,HH,False,False
 NP,Ni30_conf1_1978,2.3,2.2,BB,BB,False,False
 NP,Ni30_conf1_1979,2.3,2.2,BH,BH,False,False
 NP,Ni30_conf1_1981,2.3,2.2,BH,BH,False,False
@@ -10041,7 +10023,6 @@ NP,Ni45_conf1_0050,2.3,2.2,BF,BF,False,False
 NP,Ni45_conf1_0051,2.3,2.2,BF,BF,False,False
 NP,Ni45_conf1_0052,2.3,2.2,BH,BH,False,False
 NP,Ni45_conf1_0053,2.3,2.2,BH,BH,False,False
-NP,Ni45_conf1_0054,2.3,2.2,BH,BH,False,False
 NP,Ni45_conf1_0055,2.3,2.2,BH,BH,False,False
 NP,Ni45_conf1_0056,2.3,2.2,BH,BH,False,False
 NP,Ni45_conf1_0057,2.3,2.2,BH,BH,False,False
@@ -10065,7 +10046,6 @@ NP,Ni45_conf1_0074,2.3,2.2,BH,BH,False,False
 NP,Ni45_conf1_0075,2.3,2.2,BH,BH,False,False
 NP,Ni45_conf1_0076,2.3,2.2,BH,BH,False,False
 NP,Ni45_conf1_0077,2.3,2.2,BH,BH,False,False
-NP,Ni45_conf1_0078,2.3,2.2,HB,HB,False,False
 NP,Ni45_conf1_0079,2.3,2.2,BH,BH,False,False
 NP,Ni45_conf1_0080,2.3,2.2,BB,BB,False,False
 NP,Ni47_conf1_50,2.3,2.2,HH,HH,False,False
@@ -10509,7 +10489,6 @@ NP,Ni25_conf1_0111,2.3,2.25,HH,HH,False,False
 NP,Ni25_conf1_0112,2.3,2.25,HB,HB,False,False
 NP,Ni25_conf1_0113,2.3,2.25,HH,HH,False,False
 NP,Ni25_conf1_0114,2.3,2.25,HB,HB,False,False
-NP,Ni25_conf1_0115,2.3,2.25,BB,BB,False,False
 NP,Ni25_conf1_0116,2.3,2.25,HH,HH,False,False
 NP,Ni25_conf1_0117,2.3,2.25,BB,BB,False,False
 NP,Ni25_conf1_0118,2.3,2.25,BB,BB,False,False
@@ -11899,7 +11878,6 @@ NP,Ni30_conf1_1971,2.3,2.25,HB,HB,False,False
 NP,Ni30_conf1_1973,2.3,2.25,BH,BH,False,False
 NP,Ni30_conf1_1974,2.3,2.25,BH,BH,False,False
 NP,Ni30_conf1_1975,2.3,2.25,BB,BB,False,False
-NP,Ni30_conf1_1977,2.3,2.25,HH,HH,False,False
 NP,Ni30_conf1_1978,2.3,2.25,BB,BB,False,False
 NP,Ni30_conf1_1979,2.3,2.25,BH,BH,False,False
 NP,Ni30_conf1_1981,2.3,2.25,BH,BH,False,False
@@ -12122,7 +12100,6 @@ NP,Ni45_conf1_0050,2.3,2.25,BF,BF,False,False
 NP,Ni45_conf1_0051,2.3,2.25,BF,BF,False,False
 NP,Ni45_conf1_0052,2.3,2.25,BH,BH,False,False
 NP,Ni45_conf1_0053,2.3,2.25,BH,BH,False,False
-NP,Ni45_conf1_0054,2.3,2.25,BH,BH,False,False
 NP,Ni45_conf1_0055,2.3,2.25,BH,BH,False,False
 NP,Ni45_conf1_0056,2.3,2.25,BH,BH,False,False
 NP,Ni45_conf1_0057,2.3,2.25,BH,BH,False,False
@@ -12146,7 +12123,6 @@ NP,Ni45_conf1_0074,2.3,2.25,BH,BH,False,False
 NP,Ni45_conf1_0075,2.3,2.25,BH,BH,False,False
 NP,Ni45_conf1_0076,2.3,2.25,BH,BH,False,False
 NP,Ni45_conf1_0077,2.3,2.25,BH,BH,False,False
-NP,Ni45_conf1_0078,2.3,2.25,HB,HB,False,False
 NP,Ni45_conf1_0079,2.3,2.25,BH,BH,False,False
 NP,Ni45_conf1_0080,2.3,2.25,BB,BB,False,False
 NP,Ni47_conf1_50,2.3,2.25,HH,HH,False,False
@@ -12590,7 +12566,6 @@ NP,Ni25_conf1_0111,2.35,2.15,HH,HH,False,False
 NP,Ni25_conf1_0112,2.35,2.15,HB,HB,False,False
 NP,Ni25_conf1_0113,2.35,2.15,HH,HH,False,False
 NP,Ni25_conf1_0114,2.35,2.15,HB,HB,False,False
-NP,Ni25_conf1_0115,2.35,2.15,BB,BB,False,False
 NP,Ni25_conf1_0116,2.35,2.15,HH,HH,False,False
 NP,Ni25_conf1_0117,2.35,2.15,BB,BB,False,False
 NP,Ni25_conf1_0118,2.35,2.15,BB,BB,False,False
@@ -13980,7 +13955,6 @@ NP,Ni30_conf1_1971,2.35,2.15,HB,HB,False,False
 NP,Ni30_conf1_1973,2.35,2.15,BH,BH,False,False
 NP,Ni30_conf1_1974,2.35,2.15,BH,BH,False,False
 NP,Ni30_conf1_1975,2.35,2.15,BB,BB,False,False
-NP,Ni30_conf1_1977,2.35,2.15,HH,HH,False,False
 NP,Ni30_conf1_1978,2.35,2.15,BB,BB,False,False
 NP,Ni30_conf1_1979,2.35,2.15,BH,BH,False,False
 NP,Ni30_conf1_1981,2.35,2.15,BH,BH,False,False
@@ -14203,7 +14177,6 @@ NP,Ni45_conf1_0050,2.35,2.15,BF,BF,False,False
 NP,Ni45_conf1_0051,2.35,2.15,BF,BF,False,False
 NP,Ni45_conf1_0052,2.35,2.15,BH,BH,False,False
 NP,Ni45_conf1_0053,2.35,2.15,BH,BH,False,False
-NP,Ni45_conf1_0054,2.35,2.15,BH,BH,False,False
 NP,Ni45_conf1_0055,2.35,2.15,BH,BH,False,False
 NP,Ni45_conf1_0056,2.35,2.15,BH,BH,False,False
 NP,Ni45_conf1_0057,2.35,2.15,BH,BH,False,False
@@ -14227,7 +14200,6 @@ NP,Ni45_conf1_0074,2.35,2.15,BH,BH,False,False
 NP,Ni45_conf1_0075,2.35,2.15,BH,BH,False,False
 NP,Ni45_conf1_0076,2.35,2.15,BH,BH,False,False
 NP,Ni45_conf1_0077,2.35,2.15,BH,BH,False,False
-NP,Ni45_conf1_0078,2.35,2.15,HB,HB,False,False
 NP,Ni45_conf1_0079,2.35,2.15,BH,BH,False,False
 NP,Ni45_conf1_0080,2.35,2.15,BB,BB,False,False
 NP,Ni47_conf1_50,2.35,2.15,HH,HH,False,False
@@ -14671,7 +14643,6 @@ NP,Ni25_conf1_0111,2.35,2.2,HH,HH,False,False
 NP,Ni25_conf1_0112,2.35,2.2,HB,HB,False,False
 NP,Ni25_conf1_0113,2.35,2.2,HH,HH,False,False
 NP,Ni25_conf1_0114,2.35,2.2,HB,HB,False,False
-NP,Ni25_conf1_0115,2.35,2.2,BB,BB,False,False
 NP,Ni25_conf1_0116,2.35,2.2,HH,HH,False,False
 NP,Ni25_conf1_0117,2.35,2.2,BB,BB,False,False
 NP,Ni25_conf1_0118,2.35,2.2,BB,BB,False,False
@@ -16061,7 +16032,6 @@ NP,Ni30_conf1_1971,2.35,2.2,HB,HB,False,False
 NP,Ni30_conf1_1973,2.35,2.2,BH,BH,False,False
 NP,Ni30_conf1_1974,2.35,2.2,BH,BH,False,False
 NP,Ni30_conf1_1975,2.35,2.2,BB,BB,False,False
-NP,Ni30_conf1_1977,2.35,2.2,HH,HH,False,False
 NP,Ni30_conf1_1978,2.35,2.2,BB,BB,False,False
 NP,Ni30_conf1_1979,2.35,2.2,BH,BH,False,False
 NP,Ni30_conf1_1981,2.35,2.2,BH,BH,False,False
@@ -16284,7 +16254,6 @@ NP,Ni45_conf1_0050,2.35,2.2,BF,BF,False,False
 NP,Ni45_conf1_0051,2.35,2.2,BF,BF,False,False
 NP,Ni45_conf1_0052,2.35,2.2,BH,BH,False,False
 NP,Ni45_conf1_0053,2.35,2.2,BH,BH,False,False
-NP,Ni45_conf1_0054,2.35,2.2,BH,BH,False,False
 NP,Ni45_conf1_0055,2.35,2.2,BH,BH,False,False
 NP,Ni45_conf1_0056,2.35,2.2,BH,BH,False,False
 NP,Ni45_conf1_0057,2.35,2.2,BH,BH,False,False
@@ -16308,7 +16277,6 @@ NP,Ni45_conf1_0074,2.35,2.2,BH,BH,False,False
 NP,Ni45_conf1_0075,2.35,2.2,BH,BH,False,False
 NP,Ni45_conf1_0076,2.35,2.2,BH,BH,False,False
 NP,Ni45_conf1_0077,2.35,2.2,BH,BH,False,False
-NP,Ni45_conf1_0078,2.35,2.2,HB,HB,False,False
 NP,Ni45_conf1_0079,2.35,2.2,BH,BH,False,False
 NP,Ni45_conf1_0080,2.35,2.2,BB,BB,False,False
 NP,Ni47_conf1_50,2.35,2.2,HH,HH,False,False
@@ -16752,7 +16720,6 @@ NP,Ni25_conf1_0111,2.35,2.25,HH,HH,False,False
 NP,Ni25_conf1_0112,2.35,2.25,HB,HB,False,False
 NP,Ni25_conf1_0113,2.35,2.25,HH,HH,False,False
 NP,Ni25_conf1_0114,2.35,2.25,HB,HB,False,False
-NP,Ni25_conf1_0115,2.35,2.25,BB,BB,False,False
 NP,Ni25_conf1_0116,2.35,2.25,HH,HH,False,False
 NP,Ni25_conf1_0117,2.35,2.25,BB,BB,False,False
 NP,Ni25_conf1_0118,2.35,2.25,BB,BB,False,False
@@ -18142,7 +18109,6 @@ NP,Ni30_conf1_1971,2.35,2.25,HB,HB,False,False
 NP,Ni30_conf1_1973,2.35,2.25,BH,BH,False,False
 NP,Ni30_conf1_1974,2.35,2.25,BH,BH,False,False
 NP,Ni30_conf1_1975,2.35,2.25,BB,BB,False,False
-NP,Ni30_conf1_1977,2.35,2.25,HH,HH,False,False
 NP,Ni30_conf1_1978,2.35,2.25,BB,BB,False,False
 NP,Ni30_conf1_1979,2.35,2.25,BH,BH,False,False
 NP,Ni30_conf1_1981,2.35,2.25,BH,BH,False,False
@@ -18365,7 +18331,6 @@ NP,Ni45_conf1_0050,2.35,2.25,BF,BF,False,False
 NP,Ni45_conf1_0051,2.35,2.25,BF,BF,False,False
 NP,Ni45_conf1_0052,2.35,2.25,BH,BH,False,False
 NP,Ni45_conf1_0053,2.35,2.25,BH,BH,False,False
-NP,Ni45_conf1_0054,2.35,2.25,BH,BH,False,False
 NP,Ni45_conf1_0055,2.35,2.25,BH,BH,False,False
 NP,Ni45_conf1_0056,2.35,2.25,BH,BH,False,False
 NP,Ni45_conf1_0057,2.35,2.25,BH,BH,False,False
@@ -18389,7 +18354,6 @@ NP,Ni45_conf1_0074,2.35,2.25,BH,BH,False,False
 NP,Ni45_conf1_0075,2.35,2.25,BH,BH,False,False
 NP,Ni45_conf1_0076,2.35,2.25,BH,BH,False,False
 NP,Ni45_conf1_0077,2.35,2.25,BH,BH,False,False
-NP,Ni45_conf1_0078,2.35,2.25,HB,HB,False,False
 NP,Ni45_conf1_0079,2.35,2.25,BH,BH,False,False
 NP,Ni45_conf1_0080,2.35,2.25,BB,BB,False,False
 NP,Ni47_conf1_50,2.35,2.25,HH,HH,False,False

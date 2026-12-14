@@ -1,0 +1,182 @@
+{
+  "bare_structure": "ML_relaxed_bare_geom/MACE/testing/Ni91_MACE_opt.xyz",
+  "candidate_generation": {
+    "include_bridge": true,
+    "include_hollow": true,
+    "include_hollow4": true,
+    "include_square_derived_hollow": true,
+    "include_top": true,
+    "maximum_candidates": null,
+    "maximum_site_distance_A": 6.5,
+    "minimum_site_distance_A": 1.8,
+    "pair_distance_split_A": 5.0,
+    "score_near_only": true,
+    "skip_pbc_ambiguous": true
+  },
+  "checkpoint_training_settings": {
+    "energy": {
+      "BATCH_SIZE": 32,
+      "EDGE_CUTOFF": 4.0,
+      "EDGE_CUTOFF_BY_DOMAIN": {
+        "NP": null,
+        "SLAB": 4.5
+      },
+      "FINE_TUNE": true,
+      "FIXED_SPLIT": true,
+      "FIXED_SPLIT_CLOSEST_H_COMPATIBILITY": true,
+      "FIXED_SPLIT_JSON": "training_scripts/paper_splits/M6_energy_model_paper_split.json",
+      "FREEZE_MESSAGE_PASSING": false,
+      "H_ANCHOR_DEFINITION": "hybrid_2p00_standard_at_least_2short_four_total_F",
+      "H_FOLDED_N_SHORT": 2,
+      "H_FOLDED_N_TOTAL": 4,
+      "LOCAL_CUTOFF": 5.5,
+      "LOCAL_CUTOFF_BY_DOMAIN": {
+        "NP": null,
+        "SLAB": 6.0
+      },
+      "LR": 0.0003,
+      "MAX_STANDARD_H_ANCHORS": 3,
+      "MAX_STANDARD_O_ANCHORS": 3,
+      "MIN_SELECTION_EPOCH": 30,
+      "NI_H_CUTOFF": 2.0,
+      "NI_H_FOLDED_CUTOFF": 2.2,
+      "NI_O_CUTOFF": 2.2,
+      "NI_O_FOLDED_CUTOFF": 2.3,
+      "NP_EXTXYZ_FILE": "datasets/dataset_NPs_M6_energy_model.extxyz",
+      "NP_SAMPLE_WEIGHT": 1.0,
+      "N_RBF": 16,
+      "OH_BOND_CUTOFF": 1.2,
+      "O_ANCHOR_DEFINITION": "hybrid_2p20_standard_at_least_2short_four_total_F",
+      "O_FOLDED_N_SHORT": 2,
+      "O_FOLDED_N_TOTAL": 4,
+      "PRETRAINED_MODEL_PATH": "models_checkpoints/M5_energy_model.pt",
+      "RBF_DMAX": 5.0,
+      "RBF_DMIN": 0.0,
+      "RBF_GAMMA": 10.0,
+      "REG_LOSS_WEIGHT": 1.0,
+      "SEED": 20,
+      "SELECTION_NP_WEIGHT": 0.5,
+      "SITE_TYPES": [
+        "T",
+        "B",
+        "H",
+        "F"
+      ],
+      "SLAB_EXTXYZ_FILE": "datasets/dataset_SLABs_M6_energy_model.extxyz",
+      "SLAB_SAMPLE_WEIGHT": 4.0,
+      "SMOOTH_EDGE_ENVELOPE": "cosine",
+      "SMOOTH_NODE_CUTOFF": "hard (not smoothed)",
+      "SMOOTH_WIDTH": 0.5,
+      "TARGET_REFERENCE": "H2O_gas",
+      "TRAINING_OBJECTIVE": "energy_only",
+      "VAL_FRACTION_NP": 0.2,
+      "VAL_FRACTION_SLAB": 0.2,
+      "WEIGHT_DECAY": 1e-06
+    },
+    "retention": {
+      "ADSORPTION_STATE_FILTER": "exactly_one_OH_bond",
+      "BINARY_THRESHOLD": 0.5,
+      "CLASS_WEIGHTING": false,
+      "CN_FEATURE": "local_subgraph_PBC_aware",
+      "DOMAIN_LOSS_WEIGHT": {
+        "NP": 0.8,
+        "SLAB": 0.2
+      },
+      "DOMAIN_USED_AS_GRAPH_FEATURE": false,
+      "EARLY_STOPPING_DOMAIN_AGGREGATION": "NP_only",
+      "EARLY_STOPPING_METRIC": "f1_at_selection",
+      "EDGE_CUTOFF": 4.0,
+      "EDGE_CUTOFF_BY_DOMAIN": {
+        "NP": null,
+        "SLAB": 4.5
+      },
+      "FINAL_ANCHOR_DEFINITION": "hybrid_at_least_2short_exactly_4extended_F",
+      "FIXED_SPLIT_FILE": "training_scripts/paper_splits/retention_checkpoint_split.json",
+      "H_FOLDED_N_SHORT_FINAL": 2,
+      "H_FOLDED_N_TOTAL_FINAL": 4,
+      "INITIAL_SITE_SOURCE": "header_motif_and_anchors",
+      "LOCAL_CUTOFF": 5.5,
+      "LOCAL_CUTOFF_BY_DOMAIN": {
+        "NP": null,
+        "SLAB": 6.0
+      },
+      "LOSS": "BCEWithLogitsLoss",
+      "MAX_ANCHORS_PER_ADSORBATE": 4,
+      "MAX_STANDARD_H_ANCHORS_FINAL": 3,
+      "MAX_STANDARD_O_ANCHORS_FINAL": 3,
+      "MIN_OH_SEPARATION": 0.7,
+      "NI_H_CUTOFF_FINAL": 2.0,
+      "NI_H_CUTOFF_INITIAL": 2.1,
+      "NI_H_FOLDED_CUTOFF_FINAL": 2.2,
+      "NI_O_CUTOFF_FINAL": 2.2,
+      "NI_O_CUTOFF_INITIAL": 2.45,
+      "NI_O_FOLDED_CUTOFF_FINAL": 2.3,
+      "NP_FINAL_EXTXYZ_FILE": "datasets/dataset_NPs_retention_model_relax_stru.extxyz",
+      "NP_INITIAL_EXTXYZ_FILE": "datasets/dataset_NPs_retention_model_ini_stru.extxyz",
+      "OH_BOND_CUTOFF": 1.2,
+      "O_FOLDED_N_SHORT_FINAL": 2,
+      "O_FOLDED_N_TOTAL_FINAL": 4,
+      "POOLING": "local",
+      "SELECTION_THRESHOLD": 0.8,
+      "SLAB_FINAL_EXTXYZ_FILE": "datasets/dataset_SLABs_retention_model_relax_stru.extxyz",
+      "SLAB_INITIAL_EXTXYZ_FILE": "datasets/dataset_SLABs_retention_model_ini_stru.extxyz",
+      "SMOOTH_EDGE_ENVELOPE": "cosine",
+      "SMOOTH_NODE_CUTOFF": "hard (not smoothed)",
+      "SMOOTH_WIDTH": 0.5,
+      "SPLIT_MODE": "initial_site",
+      "SPLIT_SEED": 32,
+      "TRAINING_DOMAIN_LOSS_AGGREGATION": "weighted_present_domains_per_batch",
+      "TRAINING_SEED": 32,
+      "USE_FIXED_SPLIT": true,
+      "USE_HEADER_INITIAL_SITE": true,
+      "VAL_FRACTION_NP": 0.2,
+      "VAL_FRACTION_SLAB": 0.2
+    }
+  },
+  "domain": "NP",
+  "graph": {
+    "edge_cutoff_A": 4.0,
+    "local_cutoff_A": 5.5,
+    "use_pbc": true
+  },
+  "models": {
+    "energy_checkpoint": "models_checkpoints/M6_energy_model.pt",
+    "energy_checkpoint_sha256": "b1dc4d6481f6ec75d4a8cd316e710a1c56b943187c8302e13ac147fc39dc4df2",
+    "energy_training_module": "train_M6_energy_model",
+    "original_energy_checkpoint_sha256": "901b76ec1b88f17a74554c22b4a6cd924d291ba4646e61761ae0bdcda398bb5a",
+    "original_retention_checkpoint_sha256": "41f67c84f663affd96d34bfa56dfcafcee61091c9a8b37f0cc3fca0489b4e4a1",
+    "retention_checkpoint": "models_checkpoints/retention_model.pt",
+    "retention_checkpoint_sha256": "fa619d9b7ca7d2ef7a3a2ab2295d24c2936e74e8d2741af2ddf7faaf50c3dc86",
+    "retention_enabled": true,
+    "retention_training_module": "train_retention_classifier"
+  },
+  "n_candidates_written": 26940,
+  "output_csv": "test_systems/Ni91/Ni91_ranked_candidates.csv",
+  "retention_thresholds": {
+    "conservative": 0.8,
+    "high_confidence": 0.95,
+    "screening": 0.5
+  },
+  "schema_version": 1,
+  "surface_detection": {
+    "method": "exposure",
+    "minimum_exposed_fraction": 0.0,
+    "ni_neighbor_cutoff_A": 3.0,
+    "probe_atom_radius_A": 1.24,
+    "probe_points_per_atom": 200,
+    "probe_radius_A": 1.2,
+    "ring_closure_tolerance_A": 0.5,
+    "surface_cn_threshold": 10,
+    "top_axis": 2,
+    "top_surface_only": true
+  },
+  "system_name": "Ni91",
+  "training_support": {
+    "support_percentiles": [
+      1.0,
+      99.0
+    ],
+    "training_split": "models_checkpoints/M6_energy_model_all_train_data.extxyz",
+    "validation_split": "models_checkpoints/M6_energy_model_all_valid_data.extxyz"
+  }
+}

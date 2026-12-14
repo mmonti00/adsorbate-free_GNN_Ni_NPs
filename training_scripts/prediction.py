@@ -1735,24 +1735,21 @@ def build_retention_candidate_data(
             local_positions, cell, [False, False, False], edge_cutoff,
         )
     else:
-        keep_ni = select_bare_local_environment_pbc(
-            ni_indices=ni_indices,
-            positions=positions,
-            anchor_indices=all_anchor_idx,
-            cutoff=local_cutoff,
+        # Use the classifier's training graph for finite nanoparticles, including
+        # its smooth coordination count and edge envelope.
+        pbc = (False, False, False)
+        keep_ni = cls_module.select_bare_local_environment(
+            ni_indices, positions, all_anchor_idx, None, pbc, local_cutoff,
         )
-        ref = all_anchor_idx[0]
-        local_positions = unwrap_indices_around_reference(keep_ni, positions, ref_idx=ref)
-        x = build_node_features_pbc(
-            keep_indices=keep_ni,
-            positions=positions,
-            o_anchor_idx=o_anchor_idx,
-            h_anchor_idx=h_anchor_idx,
+        local_positions = cls_module.unwrap_positions_around_reference(
+            positions, keep_ni, None, pbc, ref_idx=all_anchor_idx[0],
+        )
+        x = cls_module.build_node_features(
+            keep_ni, positions, o_anchor_idx, h_anchor_idx, None, pbc,
             edge_cutoff=edge_cutoff,
         )
-        edge_index, edge_attr = build_edges_and_edge_attr_pbc(
-            local_positions=local_positions,
-            cutoff=edge_cutoff,
+        edge_index, edge_attr = cls_module.build_edges_and_edge_attr(
+            local_positions, None, pbc, edge_cutoff,
         )
 
     return Data(

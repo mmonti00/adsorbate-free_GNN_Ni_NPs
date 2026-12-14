@@ -9,10 +9,10 @@ absolute- and relative-energy MAEs on the five external test systems (Figure S9)
 M6-MACE from scratch is the SI control trained on the same split without
 initialization from M5; its validation predictions are read from
 ``datasets/M6_from_scratch_predictions.csv`` and its external-test predictions
-from ``M6_from_scratch_external_predictions.csv`` in the results directory
-(written by ``predict_external_M6_from_scratch.py``). The external descriptors are
-computed on the MACE-relaxed bare test structures from the final DFT motifs
-and anchor sets, which are parsed with ``test_systems/analysis_energy_test_systems.py``.
+from ``M6_from_scratch_external_predictions.csv`` (written by the external
+prediction script). By default, the final DFT anchor sets and descriptors
+are read from ``datasets/external_test_sites.csv``. The optional raw-data path
+uses ``test_systems/analysis_energy_test_systems.py`` to rebuild those descriptors.
 
 Relative energies use the manuscript convention: for each system, the DFT
 minimum selects the reference configuration, and both DFT and predicted
@@ -58,8 +58,7 @@ M6_INTERNAL_ERRORS = HERE / "datasets" / "M6_energy_model_predictions.csv"
 M6_SCRATCH_INTERNAL_ERRORS = HERE / "datasets" / "M6_from_scratch_predictions.csv"
 M6_SCRATCH_EXTERNAL_FILE = "M6_from_scratch_external_predictions.csv"
 SCRATCH = "M6-MACE (from scratch)"
-MODEL_VALIDATION_ROOT = REPOSITORY_ROOT / "test_systems"
-MODEL_VALIDATION_SCRIPT = MODEL_VALIDATION_ROOT / "analysis_energy_test_systems.py"
+EXTERNAL_SITES = HERE / "datasets" / "external_test_sites.csv"
 MACE_BARE_DIR = REPOSITORY_ROOT / "ML_relaxed_bare_geom" / "MACE" / "testing"
 
 MODEL_ORDER = ("Ridge", "XGBoost", SCRATCH, "M6-MACE")
@@ -341,7 +340,19 @@ def plot_internal_validation(
             r"Predicted $\Delta \mathrm{E}_{\mathrm{ads}}$ (eV)"
             if column == 0 else None,
         )
-        axes[0, column].set_title(model_name, fontsize=21, pad=10)
+        title = "M6-MACE\n(from scratch)" if model_name == SCRATCH else model_name
+        axes[0, column].set_title(title, fontsize=21, fontweight="bold", pad=10)
+        for row, (frame, prefix) in enumerate(((absolute, "Eads"), (relative, "relative"))):
+            axis = axes[row, column]
+            metrics = regression_metrics(frame[f"DFT_{prefix}_eV"], frame[f"pred_{prefix}_eV"])
+            axis.text(
+                0.96 if row == 0 else 0.04, 0.04 if row == 0 else 0.96,
+                f"MAE: {metrics['MAE']:.3f} eV\nRMSE: {metrics['RMSE']:.3f} eV",
+                transform=axis.transAxes, ha="right" if row == 0 else "left",
+                va="bottom" if row == 0 else "top", fontsize=15,
+                bbox=dict(boxstyle="round,pad=0.28", facecolor="white", edgecolor="0.62", linewidth=0.7),
+                zorder=5,
+            )
 
     handles = [
         Line2D(
@@ -372,7 +383,7 @@ def plot_internal_validation(
         wspace=0.23, hspace=0.26,
     )
 
-    pdf_path = output_dir / "baseline_internal_validation.pdf"
+    pdf_path = output_dir / "figure_S08.pdf"
     fig.savefig(pdf_path, bbox_inches="tight")
     plt.close(fig)
     return pdf_path
@@ -465,27 +476,12 @@ def descriptor_is_supported(descriptors: dict[str, object], payload: dict) -> bo
     return True
 
 
-def build_external_predictions(
-    results_dir: Path,
-    validation_root: Path,
-    validation_script: Path,
-    mace_dir: Path,
+def rebuild_external_sites(
+    validation_root: Path, validation_script: Path, mace_dir: Path,
 ) -> pd.DataFrame:
+    """Extract final anchors and descriptors from the original test systems."""
     helpers = load_module(validation_script)
     helper_specs = {spec.folder: spec for spec in helpers.SYSTEMS}
-
-    ridge_payload = json.loads(
-        (results_dir / "ridge_baseline_portable.json").read_text()
-    )
-    xgboost_preprocessing = json.loads(
-        (results_dir / "nonlinear_baseline_preprocessing.json").read_text()
-    )
-    xgboost_model = XGBRegressor()
-    xgboost_model.load_model(results_dir / "xgboost_baseline_native.json")
-    scratch_predictions = pd.read_csv(results_dir / M6_SCRATCH_EXTERNAL_FILE).set_index(
-        ["system", "config"]
-    )
-
     rows: list[dict[str, object]] = []
     for system in EXTERNAL_SYSTEMS:
         frame, errors = helpers.process_system(
@@ -496,7 +492,6 @@ def build_external_predictions(
         if set(bare.get_chemical_symbols()) != {"Ni"}:
             raise ValueError(f"{system.label}: bare reference is not Ni-only")
         neighbors, coordination = build_coordination(bare)
-        supported_count = 0
 
         for _, row in frame.iterrows():
             o_anchors = parse_anchor_string(row["final_o_anchor_idx"])
@@ -517,41 +512,59 @@ def build_external_predictions(
                     bare.get_cell(), bare.get_pbc(),
                 ),
             }
-            ridge_prediction, xgboost_prediction = predict_baselines(
-                descriptors, ridge_payload, xgboost_model, xgboost_preprocessing
-            )
-            supported = descriptor_is_supported(descriptors, ridge_payload)
-            supported_count += int(supported)
-            common = {
+            rows.append({
                 "system": system.label,
                 "folder": system.folder,
                 "config": int(row["config"]),
                 "domain": row["system_type"],
                 "DFT_Eads_eV": float(row["DFT_Eads_eV"]),
-                "motif": motif,
-                "GCN_O": descriptors["GCN_O"],
-                "GCN_H": descriptors["GCN_H"],
-                "d_OH_A": descriptors["d_OH_A"],
-                "inside_training_descriptor_ranges": supported,
-            }
-            rows.extend([
-                {**common, "model": "Ridge", "pred_Eads_eV": ridge_prediction},
-                {**common, "model": "XGBoost", "pred_Eads_eV": xgboost_prediction},
-                {**common, "model": "M6-MACE", "pred_Eads_eV": float(row["M6_Eads_eV"])},
-            ])
-            scratch = scratch_predictions.loc[(system.label, int(row["config"]))]
-            if abs(float(scratch["DFT_Eads_eV"]) - common["DFT_Eads_eV"]) > 1e-6:
-                raise ValueError(
-                    f"{system.label} config {row['config']}: {M6_SCRATCH_EXTERNAL_FILE} does not match"
-                )
-            rows.append({**common, "model": SCRATCH, "pred_Eads_eV": float(scratch["pred_Eads_eV"])})
-
+                "M6_Eads_eV": float(row["M6_Eads_eV"]),
+                "final_o_anchor_idx": row["final_o_anchor_idx"],
+                "final_h_anchor_idx": row["final_h_anchor_idx"],
+                **descriptors,
+            })
         print(
-            f"{system.label}: {len(frame)} common DFT/model configurations; "
-            f"{supported_count}/{len(frame)} inside all baseline descriptor ranges; "
-            f"{len(errors)} relaxed structures skipped by the validation parser"
+            f"{system.label}: {len(frame)} DFT/model pairs; "
+            f"{len(errors)} structures skipped by the validation parser"
         )
+    return pd.DataFrame(rows)
 
+
+def build_external_predictions(
+    results_dir: Path, sites: pd.DataFrame, scratch_csv: Path,
+) -> pd.DataFrame:
+    ridge_payload = json.loads(
+        (results_dir / "ridge_baseline_portable.json").read_text()
+    )
+    xgboost_preprocessing = json.loads(
+        (results_dir / "nonlinear_baseline_preprocessing.json").read_text()
+    )
+    xgboost_model = XGBRegressor()
+    xgboost_model.load_model(results_dir / "xgboost_baseline_native.json")
+    scratch_predictions = pd.read_csv(scratch_csv).set_index(
+        ["system", "config"]
+    )
+
+    rows: list[dict[str, object]] = []
+    for site in sites.to_dict("records"):
+        ridge, xgboost = predict_baselines(
+            site, ridge_payload, xgboost_model, xgboost_preprocessing,
+        )
+        scratch = scratch_predictions.loc[(site["system"], site["config"])]
+        if abs(float(scratch["DFT_Eads_eV"]) - site["DFT_Eads_eV"]) > 1e-6:
+            raise ValueError(f"{site['system']} config {site['config']}: DFT energy mismatch in {scratch_csv}")
+
+        common = {key: site[key] for key in (
+            "system", "folder", "config", "domain", "DFT_Eads_eV",
+            "motif", "GCN_O", "GCN_H", "d_OH_A",
+        )}
+        common["inside_training_descriptor_ranges"] = descriptor_is_supported(site, ridge_payload)
+        rows.extend([
+            {**common, "model": "Ridge", "pred_Eads_eV": ridge},
+            {**common, "model": "XGBoost", "pred_Eads_eV": xgboost},
+            {**common, "model": "M6-MACE", "pred_Eads_eV": site["M6_Eads_eV"]},
+            {**common, "model": SCRATCH, "pred_Eads_eV": float(scratch["pred_Eads_eV"])},
+        ])
     return pd.DataFrame(rows)
 
 
@@ -619,7 +632,8 @@ def plot_transferability(
     maximum_mae = float(
         metrics[["absolute_MAE", "relative_MAE"]].to_numpy().max()
     )
-    upper_limit = max(0.10, np.ceil(maximum_mae * 12.0) / 10.0)
+    # Headroom above the tallest bar so the legend (upper left of panel a) does not overlap the bars.
+    upper_limit = 0.60  # fixed y range (requested), was max(0.10, np.ceil(maximum_mae * 18.0) / 10.0)
 
     for axis, metric_column, y_label in (
         (axes[0], "absolute_MAE", r"Absolute $\mathrm{E}_{\mathrm{ads}}$ MAE (eV)"),
@@ -685,7 +699,7 @@ def plot_transferability(
         left=0.075, right=0.985, bottom=0.17, top=0.955, wspace=0.22
     )
 
-    pdf_path = output_dir / "baseline_transferability_mae.pdf"
+    pdf_path = output_dir / "figure_S09.pdf"
     fig.savefig(pdf_path, bbox_inches="tight")
     plt.close(fig)
     return pdf_path
@@ -700,10 +714,11 @@ def main() -> None:
     parser.add_argument(
         "--m6-scratch-internal-errors", type=Path, default=M6_SCRATCH_INTERNAL_ERRORS
     )
-    parser.add_argument("--validation-root", type=Path, default=MODEL_VALIDATION_ROOT)
-    parser.add_argument(
-        "--validation-script", type=Path, default=MODEL_VALIDATION_SCRIPT
-    )
+    parser.add_argument("--external-sites", type=Path, default=EXTERNAL_SITES)
+    parser.add_argument("--scratch-predictions", type=Path)
+    parser.add_argument("--validation-root", type=Path,
+                        help="Rebuild external descriptors from this test-system folder.")
+    parser.add_argument("--validation-script", type=Path)
     parser.add_argument("--mace-bare-dir", type=Path, default=MACE_BARE_DIR)
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -719,13 +734,18 @@ def main() -> None:
         internal_models, args.output_dir
     )
 
-    print("\nExternal-system parsing and baseline descriptor coverage:")
-    external = build_external_predictions(
-        args.results_dir,
-        args.validation_root,
-        args.validation_script,
-        args.mace_bare_dir,
-    )
+    if args.validation_root is None:
+        sites = pd.read_csv(args.external_sites)
+    else:
+        script = args.validation_script or args.validation_root / "analysis_energy_test_systems.py"
+        sites = rebuild_external_sites(args.validation_root, script, args.mace_bare_dir)
+
+    scratch_csv = args.scratch_predictions
+    if scratch_csv is None:
+        scratch_csv = args.results_dir / M6_SCRATCH_EXTERNAL_FILE
+        if not scratch_csv.is_file():
+            scratch_csv = RESULTS_DIR / M6_SCRATCH_EXTERNAL_FILE
+    external = build_external_predictions(args.results_dir, sites, scratch_csv)
     transfer_metrics = transfer_metric_table(external)
     print_transfer_metrics(transfer_metrics)
     transfer_pdf = plot_transferability(

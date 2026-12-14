@@ -101,7 +101,7 @@ for cat,path in FILES.items():
     fs=list(get_frames(path,cat)); frames+=fs
     print(cat,len(fs),dict(collections.Counter(x['n_ni'] for x in fs)), 'OH distances range',min(x['oh_length'] for x in fs),max(x['oh_length'] for x in fs),flush=True)
 
-assert len(frames)==2081
+assert len(frames)==2077  # 1,861 NP + 216 slab frames
 for hh in [1.9,2.0]:
     co=collections.Counter(motif(fr,2.2,hh)[0] for fr in frames)
     print('REFERENCE COUNTS',hh,sorted(co.items()),'total',sum(co.values()),flush=True)

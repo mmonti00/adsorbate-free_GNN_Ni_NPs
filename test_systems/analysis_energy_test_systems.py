@@ -12,7 +12,9 @@ The ranked-candidate CSV supplies predicted adsorption energies and retention
 scores. DFT adsorption energies must come from a DFT_Eads_eV column in the CSV,
 or from inference_ene.txt, ref_en_slab.txt (bare Ni energy), and ref_en_H2O.txt
 (the latter three use Ry). The only figure outputs are the combined 2x5
-absolute/relative-energy parity figure and the two-row ranking figure.
+absolute/relative-energy parity figure and the two-row ranking figure, the
+latter both with plain ranks (rankings.pdf) and with energy-degenerate
+configurations tied (rankings_tied_5meV.pdf; see RANK_TIE_TOLERANCE_EV).
 
 Initial motifs are reconstructed from geometry using loose adsorbate cutoffs
 plus connected Ni-anchor topology; neither filename motifs nor extxyz metadata
@@ -20,6 +22,9 @@ bias the assignment. For periodic slabs, both adsorbate--Ni contacts and Ni--Ni
 anchor connectivity are evaluated with minimum-image distances from the cell
 and PBC information. Relaxed slab contacts use the same minimum-image treatment.
 """
+# A system without a *_ranked_candidates.csv file is skipped (with a message); figures
+# and tables are made for the systems that are present.
+
 
 from __future__ import annotations
 
@@ -33,7 +38,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import AutoMinorLocator, Formatter, FuncFormatter, MaxNLocator
+from matplotlib import patheffects
+from matplotlib.ticker import AutoMinorLocator, Formatter, FuncFormatter, MaxNLocator, MultipleLocator
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata, spearmanr
@@ -50,7 +56,7 @@ MAX_STANDARD_O_ANCHORS = 3
 
 # A 1.90 A short Ni-H cutoff is used for the external relaxed-structure
 # analysis. Raising it to the 2.00 A training convention changes only two of
-# the 199 test structures: distorted Ni(111)-4x3 configurations 21 and 22 are
+# the 203 test structures: distorted Ni(111)-4x3 configurations 21 and 22 are
 # then assigned HH rather than the physically appropriate HT motif because
 # contacts at 1.923--1.929 A are counted as additional H anchors. All other
 # test assignments are unchanged. The full training-set cutoff scan is in
@@ -84,6 +90,14 @@ NI_O_CUTOFF_INITIAL = 2.45
 NI_H_CUTOFF_INITIAL = 2.10
 MAX_ANCHORS_PER_ADSORBATE = 4
 NI_NI_ANCHOR_CUTOFF = 3.00
+
+# Energy-degenerate configurations (e.g. symmetry-equivalent sites) differ by
+# numerical noise only, so their relative order carries no information. For
+# the tolerance-aware ranking, energies within RANK_TIE_TOLERANCE_EV of the
+# lowest member of a group are treated as ties and share the average rank of
+# the group. Groups have a fixed width (no chaining through neighbours). DFT
+# and predicted energies are grouped independently with the same tolerance.
+RANK_TIE_TOLERANCE_EV = 0.005
 
 
 @dataclass(frozen=True)
@@ -548,9 +562,33 @@ def format_anchors(anchors: frozenset[int]) -> str:
     return ",".join(str(index) for index in sorted(anchors))
 
 
+def tolerance_ranks(values: np.ndarray, tolerance: float) -> np.ndarray:
+    """Rank ascending energies, tying values within ``tolerance`` of a group's lowest member."""
+    values = np.asarray(values, dtype=float)
+    order = np.argsort(values, kind="stable")
+    ordinal = np.empty(len(values), dtype=float)
+    ordinal[order] = np.arange(1, len(values) + 1)
+    group = np.empty(len(values), dtype=int)
+    group_id = -1
+    group_start = -np.inf
+    for index in order:
+        if values[index] - group_start > tolerance:
+            group_id += 1
+            group_start = values[index]
+        group[index] = group_id
+    ranks = ordinal.copy()
+    for group_value in np.unique(group):
+        members = group == group_value
+        ranks[members] = ordinal[members].mean()
+    return ranks
+
+
 def process_system(root: Path, spec: SystemSpec) -> tuple[pd.DataFrame, list[str]]:
     system_dir = root / spec.folder
     csv_paths = sorted(system_dir.glob("*_ranked_candidates.csv"))
+    if not csv_paths:
+        print(f"{spec.label}: no *_ranked_candidates.csv in {system_dir}; system skipped.")
+        return pd.DataFrame(), [f"{spec.label}: no ranking CSV (skipped)"]
     if len(csv_paths) != 1:
         raise FileNotFoundError(
             f"{spec.label}: expected one *_ranked_candidates.csv file; "
@@ -699,6 +737,8 @@ def process_system(root: Path, spec: SystemSpec) -> tuple[pd.DataFrame, list[str
     result["M6_rel_Eads_eV"] = np.nan
     result["DFT_rank"] = np.nan
     result["M6_rank"] = np.nan
+    result["DFT_rank_tied"] = np.nan
+    result["M6_rank_tied"] = np.nan
     if not paired.empty:
         reference_index = paired["DFT_Eads_eV"].idxmin()
         result.loc[paired.index, "DFT_rel_Eads_eV"] = (
@@ -712,6 +752,12 @@ def process_system(root: Path, spec: SystemSpec) -> tuple[pd.DataFrame, list[str
         )
         result.loc[paired.index, "M6_rank"] = rankdata(
             result.loc[paired.index, "M6_rel_Eads_eV"], method="average"
+        )
+        result.loc[paired.index, "DFT_rank_tied"] = tolerance_ranks(
+            paired["DFT_Eads_eV"].to_numpy(float), RANK_TIE_TOLERANCE_EV
+        )
+        result.loc[paired.index, "M6_rank_tied"] = tolerance_ranks(
+            paired["M6_Eads_eV"].to_numpy(float), RANK_TIE_TOLERANCE_EV
         )
     return result.sort_values("config").reset_index(drop=True), errors
 
@@ -854,7 +900,7 @@ def print_energy_summary(data: pd.DataFrame, specs: tuple[SystemSpec, ...]) -> N
     print("=" * 78)
     print(
         f"{'system':<10} {'n':>4}  {'abs MAE':>9} {'abs RMSE':>10}  "
-        f"{'rel MAE':>9} {'rel RMSE':>10}  {'rank rho':>9}"
+        f"{'rel MAE':>9} {'rel RMSE':>10}  {'rank rho':>9} {'tied rho':>9}"
     )
     print("-" * 78)
     for spec in specs:
@@ -869,15 +915,20 @@ def print_energy_summary(data: pd.DataFrame, specs: tuple[SystemSpec, ...]) -> N
         errors = subset["M6_Eads_eV"] - subset["DFT_Eads_eV"]
         rel_errors = subset["M6_rel_Eads_eV"] - subset["DFT_rel_Eads_eV"]
         rho, _ = spearmanr(subset["DFT_rank"], subset["M6_rank"])
+        tied_rho, _ = spearmanr(subset["DFT_rank_tied"], subset["M6_rank_tied"])
         print(
             f"{spec.label:<10} {len(subset):>4d}  "
             f"{np.mean(np.abs(errors)):>8.3f}  "
             f"{np.sqrt(np.mean(np.square(errors))):>9.3f}  "
             f"{np.mean(np.abs(rel_errors)):>8.3f}  "
             f"{np.sqrt(np.mean(np.square(rel_errors))):>9.3f}  "
-            f"{rho:>9.3f}"
+            f"{rho:>9.3f} {tied_rho:>9.3f}"
         )
-    print("\nEnergy errors are in eV; rank rho is the Spearman correlation.")
+    print(
+        "\nEnergy errors are in eV; rank rho is the Spearman correlation; "
+        f"tied rho treats energies within {RANK_TIE_TOLERANCE_EV * 1000:.0f} meV "
+        "as ties."
+    )
 
 
 def print_lowest_dft_structures(
@@ -1130,7 +1181,7 @@ def plot_absolute_relative_combined(
             # of the other absolute-energy panels.
             is_ni100_absolute = row_index == 0 and spec.folder == "Ni100_4x4"
             if is_ni100_absolute:
-                axis_limits = (-1.1, -0.5)
+                axis_limits = (-1.15, -0.5)
             axis.plot(axis_limits, axis_limits, "k--", lw=1.0, zorder=2)
             axis.set_xlim(axis_limits)
             axis.set_ylim(axis_limits)
@@ -1142,7 +1193,7 @@ def plot_absolute_relative_combined(
                 axis.yaxis.set_label_coords(-0.25, 0.5)
             axis.grid(True, alpha=0.22, zorder=1)
             if is_ni100_absolute:
-                major_ticks = np.arange(-1.1, -0.49, 0.2)
+                major_ticks = np.arange(-1.15, -0.49, 0.2)
                 axis.set_xticks(major_ticks)
                 axis.set_yticks(major_ticks)
                 axis.xaxis.set_major_formatter(
@@ -1151,6 +1202,10 @@ def plot_absolute_relative_combined(
                 axis.yaxis.set_major_formatter(
                     FuncFormatter(lambda value, _position: Formatter.fix_minus(f"{value:.1f}"))
                 )
+            elif row_index == 1 and spec.folder == "Ni130":
+                # Ni130 relative-energy panel: major ticks every 0.2 eV (requested).
+                axis.xaxis.set_major_locator(MultipleLocator(0.2))
+                axis.yaxis.set_major_locator(MultipleLocator(0.2))
             else:
                 axis.xaxis.set_major_locator(MaxNLocator(nbins=5))
                 axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
@@ -1183,8 +1238,16 @@ def plot_rankings(
     data: pd.DataFrame,
     specs: tuple[SystemSpec, ...],
     output_dir: Path,
+    rank_columns: tuple[str, str] = ("DFT_rank", "M6_rank"),
+    filename: str = "rankings.pdf",
+    annotate_counts: bool = False,
 ) -> None:
-    """Plot NP rankings on the first row and centered slab panels below."""
+    """Plot NP rankings on the first row and centered slab panels below.
+
+    With ``annotate_counts``, markers shared by several configurations (tied
+    ranks) are labelled with the number of configurations they represent.
+    """
+    x_column, y_column = rank_columns
     paired = data.dropna(subset=["DFT_Eads_eV", "M6_Eads_eV"]).copy()
     if paired.empty:
         raise ValueError("No paired DFT/M6 energies are available for plotting")
@@ -1207,9 +1270,18 @@ def plot_rankings(
 
     for index, (axis, spec) in enumerate(zip(axes, specs)):
         system_data = paired[paired["system"] == spec.label]
+        if annotate_counts:
+            # Draw each shared rank pair once (stacked translucent markers
+            # would darken) and label it with the number of configurations.
+            counts = system_data.groupby([x_column, y_column]).size()
+            x_values = counts.index.get_level_values(0)
+            y_values = counts.index.get_level_values(1)
+        else:
+            x_values = system_data[x_column]
+            y_values = system_data[y_column]
         axis.scatter(
-            system_data["DFT_rank"],
-            system_data["M6_rank"],
+            x_values,
+            y_values,
             s=marker_size,
             color=spec.color,
             alpha=0.78,
@@ -1217,13 +1289,32 @@ def plot_rankings(
             linewidths=0.9,
             zorder=3,
         )
+        if annotate_counts:
+            for (x_value, y_value), count in counts.items():
+                if count > 1:
+                    axis.text(
+                        x_value,
+                        y_value,
+                        str(count),
+                        ha="center",
+                        va="center",
+                        fontsize=14,
+                        fontweight="bold",
+                        color="white",
+                        path_effects=[
+                            patheffects.withStroke(linewidth=2.5, foreground="black")
+                        ],
+                        zorder=4,
+                    )
         maximum_rank = int(
-            np.nanmax(
-                np.concatenate(
-                    [
-                        system_data["DFT_rank"].to_numpy(float),
-                        system_data["M6_rank"].to_numpy(float),
-                    ]
+            np.ceil(
+                np.nanmax(
+                    np.concatenate(
+                        [
+                            system_data[x_column].to_numpy(float),
+                            system_data[y_column].to_numpy(float),
+                        ]
+                    )
                 )
             )
         )
@@ -1257,7 +1348,7 @@ def plot_rankings(
     )
     fig.align_ylabels([axes[0], axes[3]])
 
-    output_path = output_dir / "rankings.pdf"
+    output_path = output_dir / filename
     fig.savefig(output_path, bbox_inches="tight")
     plt.close(fig)
     print(f"Saved figure: {output_path}")
@@ -1286,19 +1377,32 @@ def main() -> None:
             print("  " + "\n  ".join(errors))
 
     data = pd.concat(frames, ignore_index=True)
+    active = tuple(spec for spec, frame in zip(SYSTEMS, frames) if not frame.empty)
     if data.empty:
         raise RuntimeError("No matched initial/optimized structure pairs were processed.")
 
     print_initial_filename_motif_check(data)
-    print_retention_summary(data, SYSTEMS)
+    print_retention_summary(data, active)
     paired = data.dropna(subset=["DFT_Eads_eV", "M6_Eads_eV"])
     if paired.empty:
         print("No paired DFT/M6 energies; skipping energy statistics and parity figures.")
         return
-    print_energy_summary(data, SYSTEMS)
-    print_lowest_dft_structures(data, SYSTEMS)
-    plot_absolute_relative_combined(data, SYSTEMS, root)
-    plot_rankings(data, SYSTEMS, root)
+    print_energy_summary(data, active)
+    print_lowest_dft_structures(data, active)
+    plot_absolute_relative_combined(data, active, root)
+    if len(active) == len(SYSTEMS):
+        plot_rankings(data, SYSTEMS, root)
+        plot_rankings(
+            data,
+            SYSTEMS,
+            root,
+            rank_columns=("DFT_rank_tied", "M6_rank_tied"),
+            filename=f"rankings_tied_{RANK_TIE_TOLERANCE_EV * 1000:.0f}meV.pdf",
+            annotate_counts=True,
+        )
+
+    if len(active) != len(SYSTEMS):
+        print("Ranking figures skipped: they need all five systems.")
 
 
 if __name__ == "__main__":

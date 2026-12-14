@@ -12,7 +12,7 @@ Binary target:
 
 Model architecture:
     shared message-passing encoder
-        -> O-focused and H-focused weighted pooling
+        -> O-focused + H-focused weighted pooling
         -> NP or slab binary retention head
 
 Run this script from its own directory so the training module, datasets, and
@@ -21,6 +21,7 @@ checkpoint resolve through the relative paths below.
 
 import csv
 import importlib
+import json
 from collections import defaultdict
 
 import numpy as np
@@ -92,9 +93,6 @@ USE_HEADER_INITIAL_SITE = train_mod.USE_HEADER_INITIAL_SITE
 # SETTINGS
 # ============================================================
 
-# Checkpoint to evaluate. The default is the released retention model; to
-# evaluate a checkpoint written by train_retention_classifier.py in this
-# directory, set MODEL_PATH = MODEL_OUT.
 MODEL_PATH = "../models_checkpoints/retention_model.pt"
 
 DOMAIN_FILES = {
@@ -102,7 +100,7 @@ DOMAIN_FILES = {
     "SLAB": (SLAB_INITIAL_EXTXYZ_FILE, SLAB_FINAL_EXTXYZ_FILE),
 }
 
-OUTPUT_TAG = "local_pool"
+OUTPUT_TAG = "checkpoint_split_MACE_geom"
 FIGURE_FORMAT = "pdf"
 SCORE_PLOT_THRESHOLD = 0.80
 
@@ -353,7 +351,7 @@ def plot_retention_score(rows, selector_name):
     ax.set_ylabel("Reference class", fontsize=15)
     ax.set_yticks([0, 1])
     ax.set_yticklabels(["migrated", "retained"])
-    ax.set_title(f"Retained score: {selector_name} — O/H pooling")
+    ax.set_title(f"Retained score: {selector_name} — O-focused + H-focused weighted pooling")
 
     ax.tick_params(axis="both", which="major", length=7, labelsize=14)
 
@@ -443,7 +441,7 @@ def plot_calibration(y_true, p_retained, selector_name):
 
     ax.set_xlabel(r"$s_{\mathrm{ret}}$", fontsize=15)
     ax.set_ylabel("Empirical retention fraction", fontsize=15)
-    ax.set_title(f"Calibration: {selector_name} validation — O/H pooling")
+    ax.set_title(f"Calibration: {selector_name} validation — O-focused + H-focused weighted pooling")
 
     ax.minorticks_on()
     ax.xaxis.set_minor_locator(AutoMinorLocator(2))
@@ -514,7 +512,7 @@ def plot_precision_recall(
     ax.set_xlabel("Recall for retained", fontsize=15)
     ax.set_ylabel("Precision for retained", fontsize=15)
 
-    ax.set_title(f"Precision-recall: {selector_name} validation — O/H pooling")
+    ax.set_title(f"Precision-recall: {selector_name} validation — O-focused + H-focused weighted pooling")
 
     ax.minorticks_on()
     ax.xaxis.set_minor_locator(AutoMinorLocator(2))
@@ -577,7 +575,7 @@ def plot_head_comparison(rows):
     ax.set_xlabel("p(retained) from NP head")
     ax.set_ylabel("p(retained) from SLAB head")
 
-    ax.set_title("NP head vs SLAB head — O/H pooling")
+    ax.set_title("NP head vs SLAB head — O-focused + H-focused weighted pooling")
 
     ax.legend()
 
@@ -629,6 +627,21 @@ def load_domain_dataset(domain_label):
         group_labels,
         domain_label,
     )
+
+    # Training keeps only the frames of the fixed split
+    # (restrict_to_fixed_frame_universe), so apply the same restriction here
+    # for the checkpoint split indices to line up with this dataset.
+    if getattr(train_mod, "USE_FIXED_SPLIT", False) and hasattr(
+        train_mod, "restrict_to_fixed_frame_universe"
+    ):
+        with open(train_mod.FIXED_SPLIT_FILE) as handle:
+            fixed_info = json.load(handle)
+        dataset, metadata = train_mod.restrict_to_fixed_frame_universe(
+            dataset,
+            metadata,
+            fixed_info["domains"][domain_label],
+            domain_label,
+        )
 
     return dataset, metadata
 
@@ -897,7 +910,7 @@ def main():
         "  early_stopping_metric: " f"{checkpoint.get('early_stopping_metric', 'n/a')}"
     )
     print(
-        f"  best_domain_macro_value: "
+        f"  best NP validation selection score: "
         f"{checkpoint.get('best_domain_macro_value', 'n/a')}"
     )
 

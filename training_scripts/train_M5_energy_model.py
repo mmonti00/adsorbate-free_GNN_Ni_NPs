@@ -32,8 +32,14 @@ from torch_geometric.nn import global_mean_pool, global_add_pool, MessagePassing
 # INPUTS, OUTPUTS, AND MODEL SETTINGS
 # ============================================================
 
-# Adsorbate-containing configurations and adsorption-energy targets.
-EXTXYZ_FILE = "../datasets/dataset_NPs_M5_energy_model.extxyz"
+DATA_DIR = "../datasets"
+
+# Adsorbate-containing configurations and adsorption-energy targets for M5.
+EXTXYZ_FILE = f"{DATA_DIR}/dataset_NPs_M5_energy_model.extxyz"
+
+# Grouped split shared with M6. Indices refer to EXTXYZ_FILE.
+# Set to None for a new seeded stratified split.
+FIXED_SPLIT_JSON = "paper_splits/M5_energy_model_paper_split.json"
 
 # Generated split, checkpoint, and summary files.
 TRAIN_EXTXYZ_OUT = "M5_energy_model_train_data.extxyz"
@@ -41,20 +47,21 @@ VAL_EXTXYZ_OUT = "M5_energy_model_valid_data.extxyz"
 MODEL_OUT = "M5_energy_model.pt"
 STATS_OUT = "M5_energy_model_dataset_stats.json"
 
-# MACE-relaxed bare nanoparticles used to construct the input graphs. Dictionary
-# keys must match the nanoparticle-size prefix in each frame's config_label.
+# MACE-relaxed bare nanoparticles used to construct the input graphs (M5-MACE),
+# supplied with the repository. Keys match the size prefix of config_label.
+MACE_DIR = "../ML_relaxed_bare_geom/MACE/training"
 INITIAL_NI_FILES = {
-    "Ni25": "../ML_relaxed_bare_geom/MACE/training/Ni25_MACE_opt.xyz",
-    "Ni30": "../ML_relaxed_bare_geom/MACE/training/Ni30_MACE_opt.xyz",
-    "Ni35": "../ML_relaxed_bare_geom/MACE/training/Ni35_MACE_opt.xyz",
-    "Ni40": "../ML_relaxed_bare_geom/MACE/training/Ni40_MACE_opt.xyz",
-    "Ni45": "../ML_relaxed_bare_geom/MACE/training/Ni45_MACE_opt.xyz",
-    "Ni50": "../ML_relaxed_bare_geom/MACE/training/Ni50_MACE_opt.xyz",
+    "Ni25": f"{MACE_DIR}/Ni25_MACE_opt.xyz",
+    "Ni30": f"{MACE_DIR}/Ni30_MACE_opt.xyz",
+    "Ni35": f"{MACE_DIR}/Ni35_MACE_opt.xyz",
+    "Ni40": f"{MACE_DIR}/Ni40_MACE_opt.xyz",
+    "Ni45": f"{MACE_DIR}/Ni45_MACE_opt.xyz",
+    "Ni50": f"{MACE_DIR}/Ni50_MACE_opt.xyz",
 }
 
 TARGET_ENERGY_LABEL = "energy"
 
-SEED = 32
+SEED = 20
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # --- Adsorbate and anchor definitions ---
@@ -104,6 +111,10 @@ HIDDEN_DIM = 128
 
 # Energy-regression objective.
 REG_LOSS_WEIGHT = 1.0
+
+# Graph-level readout: "mixed" (global + O- and H-focused, the final model),
+# "global" (global mean only) or "local" (O- and H-focused only).
+POOLING_MODE = "mixed"
 
 # Length scale and anchor emphasis used by the O- and H-focused pooling heads.
 POOL_SIGMA = 1.5
@@ -708,8 +719,8 @@ class BareSiteGCNN(nn.Module):
         self.conv2 = EdgeGatedConv(hidden_dim, edge_dim, hidden_dim)
         self.conv3 = EdgeGatedConv(hidden_dim, edge_dim, hidden_dim)
 
-        # Concatenate global, O-focused, and H-focused graph embeddings.
-        pooled_dim = 3 * hidden_dim
+        # Concatenate the graph embeddings selected by POOLING_MODE.
+        pooled_dim = {"mixed": 3, "global": 1, "local": 2}[POOLING_MODE] * hidden_dim
 
         self.energy_head = nn.Sequential(
             nn.Linear(pooled_dim, 64),
@@ -754,7 +765,8 @@ class BareSiteGCNN(nn.Module):
         weights_h = locality_h + ANCHOR_BOOST * is_h_anchor
         g_h = self.weighted_mean_pool(h, weights_h, batch)
 
-        g = torch.cat([g_global, g_o, g_h], dim=-1)
+        g = {"mixed": [g_global, g_o, g_h], "global": [g_global], "local": [g_o, g_h]}[POOLING_MODE]
+        g = torch.cat(g, dim=-1)
 
         e_pred = self.energy_head(g).squeeze(-1)
         return e_pred
@@ -886,11 +898,21 @@ def main():
     for label, count in sorted(combined_counts.items()):
         print(f"  {label}: {count}")
 
-    train_idx, val_idx = stratified_split(
-        combined_labels,
-        val_fraction=VAL_FRACTION,
-        seed=SEED,
-    )
+    if FIXED_SPLIT_JSON is not None:
+        with open(FIXED_SPLIT_JSON, "r", encoding="utf-8") as handle:
+            fixed = json.load(handle)
+        if len(frames) != fixed["n_frames"]:
+            raise ValueError(
+                f"{FIXED_SPLIT_JSON} expects {fixed['n_frames']} frames, found {len(frames)}."
+            )
+        train_idx, val_idx = list(fixed["train_idx"]), list(fixed["val_idx"])
+        print(f"\nLoaded fixed split from: {FIXED_SPLIT_JSON}")
+    else:
+        train_idx, val_idx = stratified_split(
+            combined_labels,
+            val_fraction=VAL_FRACTION,
+            seed=SEED,
+        )
 
     train_dataset = [dataset[i] for i in train_idx]
     val_dataset = [dataset[i] for i in val_idx]
@@ -976,6 +998,7 @@ def main():
                 "node_dim": node_dim,
                 "edge_dim": edge_dim,
                 "hidden_dim": HIDDEN_DIM,
+                "pooling_mode": POOLING_MODE,
                 "n_parameters": int(n_params),
                 "energy_only": True,
                 "motif_to_id": MOTIF_TO_ID,
@@ -986,6 +1009,10 @@ def main():
                 "motif_labels": motif_labels,
                 "combined_labels": combined_labels,
                 "settings": {
+                    "SMOOTH_EDGE_ENVELOPE": "cosine",
+                    "SMOOTH_WIDTH": SMOOTH_WIDTH,
+                    "SMOOTH_NODE_CUTOFF": "hard (not smoothed)",
+                    "FIXED_SPLIT_JSON": FIXED_SPLIT_JSON,
                     "EXTXYZ_FILE": EXTXYZ_FILE,
                     "TRAIN_EXTXYZ_OUT": TRAIN_EXTXYZ_OUT,
                     "VAL_EXTXYZ_OUT": VAL_EXTXYZ_OUT,
@@ -1014,7 +1041,10 @@ def main():
                     "WEIGHT_DECAY": WEIGHT_DECAY,
                     "SEED": SEED,
                     "VAL_FRACTION": VAL_FRACTION,
-                    "SPLIT_DEFINITION": "stratified_by_np_size_and_motif",
+                    "SPLIT_DEFINITION": (
+                        "tolerance_grouped" if FIXED_SPLIT_JSON is not None
+                        else "stratified_by_np_size_and_motif"
+                    ),
                     "REG_LOSS_WEIGHT": REG_LOSS_WEIGHT,
                     "TRAINING_OBJECTIVE": "energy_only",
                 },
@@ -1054,6 +1084,7 @@ def main():
         "val_extxyz_out": VAL_EXTXYZ_OUT,
         "seed": int(SEED),
         "hidden_dim": int(HIDDEN_DIM),
+        "pooling_mode": POOLING_MODE,
         "n_parameters": int(n_params),
         "training_objective": "energy_only",
         "best_val_mae_eV": float(best_state["best_val_mae_eV"]),
@@ -1067,6 +1098,65 @@ def main():
     print(f"\nSaved best model to: {MODEL_OUT}")
     print(f"Saved dataset statistics to: {STATS_OUT}")
     print(f"Best validation MAE: {best_state['best_val_mae_eV']:.6f} eV")
+
+
+# ============================================================
+# SMOOTH EDGE CUTOFF (cosine envelope)
+# ============================================================
+# Edges are kept up to r_on + SMOOTH_WIDTH, where r_on is the usual edge cutoff
+# (4.0 A for nanoclusters, 4.5 A for surfaces). Each edge carries its Gaussian
+# distance expansion plus the envelope value f(d) (1 below r_on, cosine decay to 0
+# at r_on + SMOOTH_WIDTH); messages are multiplied by f(d), and the neighbour-count
+# node feature becomes sum_j f(d_ij). Graph inputs therefore change continuously
+# with the geometry. Everything else (node set, features, model, training) is unchanged.
+SMOOTH_WIDTH = 0.5
+
+
+def smooth_envelope(d, r_on):
+    t = np.clip((np.asarray(d, dtype=float) - r_on) / SMOOTH_WIDTH, 0.0, 1.0)
+    return 0.5 * (np.cos(np.pi * t) + 1.0)
+
+
+def compute_coordination_numbers(ni_positions, cell=None, pbc=None, cutoff=EDGE_CUTOFF):
+    if isinstance(cell, (int, float)) and pbc is None:      # M5 positional call (positions, cutoff)
+        cutoff, cell = float(cell), None
+    pos = np.asarray(ni_positions, dtype=float)
+    if cell is not None and pbc is not None and np.any(pbc) and "distance_pbc" in globals():
+        n = len(pos)
+        d = np.array([[distance_pbc(pos[j], pos[i], cell, pbc) for j in range(n)] for i in range(n)])
+    else:
+        d = np.linalg.norm(pos[:, None] - pos[None], axis=-1)
+    f = smooth_envelope(d, cutoff)
+    np.fill_diagonal(f, 0.0)
+    return f.sum(axis=1).astype(np.float32)
+
+
+def build_edges_and_edge_attr(local_positions, cell=None, pbc=None, cutoff=None):
+    if isinstance(cell, (int, float)) and cutoff is None:  # M5 positional call (positions, cutoff)
+        cutoff, cell = float(cell), None
+    cutoff = EDGE_CUTOFF if cutoff is None else float(cutoff)
+    pos = np.asarray(local_positions, dtype=float)
+    d = np.linalg.norm(pos[:, None] - pos[None], axis=-1)
+    np.fill_diagonal(d, np.inf)
+    src, dst = np.nonzero(d < cutoff + SMOOTH_WIDTH)
+    if len(src) == 0:
+        raise ValueError("No edges found. Try increasing EDGE_CUTOFF.")
+    dist = d[src, dst]
+    attr = np.hstack([gaussian_distance_expansion(dist.astype(np.float32)),
+                      smooth_envelope(dist, cutoff)[:, None]])
+    return (torch.tensor(np.vstack([src, dst]), dtype=torch.long),
+            torch.tensor(attr, dtype=torch.float))
+
+
+class _SmoothEdgeGatedConv(EdgeGatedConv):
+    # PyG inspects message() when the class is defined, so the envelope is added in a subclass.
+    def message(self, x_i, x_j, edge_attr):
+        m_ij = self.edge_mlp(torch.cat([x_i, x_j, edge_attr], dim=-1))
+        return self.att_mlp(m_ij) * m_ij * edge_attr[:, -1:]
+
+
+EdgeGatedConv = _SmoothEdgeGatedConv  # BareSiteGCNN looks this name up when it is instantiated
+# ============================================================
 
 
 if __name__ == "__main__":

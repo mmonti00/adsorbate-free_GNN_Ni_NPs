@@ -1,5 +1,5 @@
 67
-Lattice="9.829196841157698 0.0 8e-16 -8e-16 9.829196841157698 8e-16 0.0 0.0 24.32602109" Properties=species:S:1:pos:R:3:move_mask:L:1 source_rank=1888 candidate_id=1935 motif=BB o_anchor_idx="[8, 9]" h_anchor_idx="[10, 11]" o_anchor_idx_used="(8, 9)" h_anchor_idx_used="(10, 11)" pred_Eads_eV=-0.75053138 site_distance_mic_A=4.914501191434605 site_distance_csv_A=4.914598 site_distance_mismatch=F pbc="T T T"
+Lattice="9.829196841157698 0.0 8e-16 -8e-16 9.829196841157698 8e-16 0.0 0.0 24.32602109" Properties=species:S:1:pos:R:3:move_mask:L:1 source_rank=3170 candidate_id=1534 motif=BB o_anchor_idx="[1, 2]" h_anchor_idx="[2, 3]" o_anchor_idx_used="(1, 2)" h_anchor_idx_used="(2, 3)" pred_Eads_eV=-0.61764282 site_distance_mic_A=2.4572270599999997 site_distance_csv_A=2.457299 site_distance_mismatch=F pbc="T T T"
 Ni      -0.00000000      -0.00000000      14.79263889  T
 Ni      -0.00000000       2.45737144      14.79265148  T
 Ni      -0.00000000       4.91459800      14.79267960  T
@@ -64,6 +64,6 @@ Ni       8.60058228       1.22861572       9.53335592  F
 Ni       8.60059025       3.68591422       9.53336877  F
 Ni       8.60059025       6.14328278       9.53336877  F
 Ni       8.60058228       8.60058228       9.53335592  F
-O        4.91459800       1.22860093      16.19264889  T
-H        4.91459800       1.22860093      17.17264889  T
-H        4.91459800       6.14329657      16.19259672  T
+O       -0.00000000       3.68598472      16.19266554  T
+H       -0.00000000       3.68598472      17.17266554  T
+H        0.00000000       6.14321178      16.19266554  T

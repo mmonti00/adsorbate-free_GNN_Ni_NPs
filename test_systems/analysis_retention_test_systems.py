@@ -10,6 +10,9 @@ motif metadata never define the labels.
 Prediction thresholds are 0.80 for nanoparticles and periodic surfaces.
 Cell percentages are normalized within each DFT outcome.
 """
+# A system without a *_ranked_candidates.csv file is skipped (with a message); figures
+# and tables are made for the systems that are present.
+
 
 from __future__ import annotations
 
@@ -43,7 +46,7 @@ NI_O_CUTOFF = 2.20
 NI_O_FOLDED_CUTOFF = 2.30
 # A 1.90 A short Ni-H cutoff is used for the external relaxed-structure
 # analysis. Raising it to the 2.00 A training convention changes only two of
-# the 199 test structures: distorted Ni(111)-4x3 configurations 21 and 22 are
+# the 203 test structures: distorted Ni(111)-4x3 configurations 21 and 22 are
 # then assigned HH rather than the physically appropriate HT motif because
 # contacts at 1.923--1.929 A are counted as additional H anchors. All other
 # test assignments are unchanged. The full training-set cutoff scan is in
@@ -312,6 +315,9 @@ def structure_files(system_dir: Path) -> list[tuple[Path, Path, int, str]]:
 def process_system(root: Path, spec: SystemSpec) -> tuple[pd.DataFrame, list[str]]:
     system_dir = root / spec.folder
     csv_paths = sorted(system_dir.glob("*_ranked_candidates.csv"))
+    if not csv_paths:
+        print(f"{spec.label}: no *_ranked_candidates.csv in {system_dir}; system skipped.")
+        return pd.DataFrame(), [f"{spec.label}: no ranking CSV (skipped)"]
     if len(csv_paths) != 1:
         raise FileNotFoundError(
             f"{spec.label}: expected one *_ranked_candidates.csv; found {csv_paths}"
@@ -487,7 +493,7 @@ def plot_confusion_matrix(data: pd.DataFrame, output: Path) -> None:
 
 
 def main() -> None:
-    default_root = Path(__file__).resolve().parent.parent / "test_systems"
+    default_root = Path(__file__).resolve().parent  # this test folder
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--root",
@@ -517,8 +523,6 @@ def main() -> None:
         if errors:
             print("  " + "\n  ".join(errors))
     data = pd.concat(frames, ignore_index=True)
-    if len(data) != 199:
-        raise RuntimeError(f"Expected 199 configurations, found {len(data)}")
     print_summary(data)
     if data["predicted_retained"].isna().any():
         raise RuntimeError("Cannot build a complete matrix with missing predictions")

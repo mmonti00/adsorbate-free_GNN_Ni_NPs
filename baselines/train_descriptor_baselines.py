@@ -31,11 +31,25 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.preprocessing import StandardScaler
 
 
-SEED = 32
+SEED = 20
 RIDGE_ALPHAS = (0.01, 0.1, 1.0, 10.0, 100.0)
 HERE = Path(__file__).resolve().parent
 DEFAULT_DATASET = HERE / "datasets" / "baseline_dataset.csv"
 DEFAULT_M6_PREDICTIONS = HERE / "datasets" / "M6_energy_model_predictions.csv"
+
+
+def selection_score(validation: pd.DataFrame, prediction: np.ndarray) -> dict[str, float]:
+    """Average the two unweighted domain MAEs, as in M6 checkpoint selection."""
+    targets = validation["Eads_DFT_eV"].to_numpy(float)
+    nc = (validation["domain"] == "NP").to_numpy()
+    slab = (validation["domain"] == "SLAB").to_numpy()
+    nc_mae = mean_absolute_error(targets[nc], prediction[nc])
+    slab_mae = mean_absolute_error(targets[slab], prediction[slab])
+    return {
+        "NC_MAE_eV": float(nc_mae),
+        "SLAB_MAE_eV": float(slab_mae),
+        "Domain_mean_MAE_eV": float((nc_mae + slab_mae) / 2.0),
+    }
 
 
 class RidgeFeatureMap:
@@ -161,9 +175,9 @@ def fit_ridge(train: pd.DataFrame, validation: pd.DataFrame):
         model.fit(x_train, y_train, sample_weight=weights)
         prediction = model.predict(x_val)
         score = regression_metrics(y_val, prediction)
-        trials.append({"alpha": alpha, **score})
+        trials.append({"alpha": alpha, **score, **selection_score(validation, prediction)})
         models.append(model)
-    best_index = min(range(len(models)), key=lambda idx: (trials[idx]["MAE_eV"], trials[idx]["RMSE_eV"]))
+    best_index = min(range(len(models)), key=lambda idx: trials[idx]["Domain_mean_MAE_eV"])
     return models[best_index], feature_map, names, trials, best_index
 
 
@@ -195,12 +209,14 @@ def fit_nonlinear(train: pd.DataFrame, validation: pd.DataFrame):
                 n_jobs=2,
             )
             model.fit(x_train, y_train, sample_weight=weights, verbose=False)
-            score = regression_metrics(y_val, model.predict(x_val))
+            prediction = model.predict(x_val)
+            score = regression_metrics(y_val, prediction)
             trials.append({
                 "max_depth": max_depth,
                 "learning_rate": learning_rate,
                 "reg_lambda": reg_lambda,
                 **score,
+                **selection_score(validation, prediction),
             })
             models.append(model)
     except ImportError:
@@ -217,16 +233,18 @@ def fit_nonlinear(train: pd.DataFrame, validation: pd.DataFrame):
                 random_state=SEED,
             )
             model.fit(x_train, y_train, sample_weight=weights)
-            score = regression_metrics(y_val, model.predict(x_val))
+            prediction = model.predict(x_val)
+            score = regression_metrics(y_val, prediction)
             trials.append({
                 "max_leaf_nodes": max_leaf_nodes,
                 "learning_rate": learning_rate,
                 "l2_regularization": l2_regularization,
                 **score,
+                **selection_score(validation, prediction),
             })
             models.append(model)
 
-    best_index = min(range(len(models)), key=lambda idx: (trials[idx]["MAE_eV"], trials[idx]["RMSE_eV"]))
+    best_index = min(range(len(models)), key=lambda idx: trials[idx]["Domain_mean_MAE_eV"])
     return backend, models[best_index], feature_map, names, trials, best_index
 
 
@@ -424,6 +442,7 @@ def main() -> None:
 
     settings = {
         "seed": SEED,
+        "hyperparameter_selection": "equal-weight mean of unweighted nanocluster and slab validation MAEs",
         "n_train": len(train),
         "n_validation": len(validation),
         "n_validation_clean_inputs": len(clean),

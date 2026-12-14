@@ -1,23 +1,30 @@
 {
-  "seed": 32,
-  "n_train": 1659,
-  "n_validation": 422,
-  "n_validation_clean_inputs": 421,
+  "seed": 20,
+  "hyperparameter_selection": "equal-weight mean of unweighted nanocluster and slab validation MAEs",
+  "n_train": 1663,
+  "n_validation": 414,
+  "n_validation_clean_inputs": 414,
   "surface_sample_weight": 4.0,
   "ridge_best": {
     "alpha": 0.01,
-    "MAE_eV": 0.11117682762903924,
-    "RMSE_eV": 0.1418826036856242,
-    "R2": 0.6690418346034321
+    "MAE_eV": 0.11104769176153355,
+    "RMSE_eV": 0.13906064690117434,
+    "R2": 0.604091155200287,
+    "NC_MAE_eV": 0.11625682548779757,
+    "SLAB_MAE_eV": 0.059504684364815826,
+    "Domain_mean_MAE_eV": 0.0878807549263067
   },
   "nonlinear_backend": "XGBoost",
   "nonlinear_best": {
     "max_depth": 4,
-    "learning_rate": 0.05,
+    "learning_rate": 0.03,
     "reg_lambda": 1.0,
-    "MAE_eV": 0.07183265621167861,
-    "RMSE_eV": 0.09746900527637212,
-    "R2": 0.8438119261860851
+    "MAE_eV": 0.09719035299482819,
+    "RMSE_eV": 0.12141960399452402,
+    "R2": 0.6981686559055469,
+    "NC_MAE_eV": 0.09876021084006026,
+    "SLAB_MAE_eV": 0.08165702273674265,
+    "Domain_mean_MAE_eV": 0.09020861678840145
   },
   "xgboost_available": true,
   "external_tests_included": false,

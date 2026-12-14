@@ -35,11 +35,12 @@ Binary training target:
         the motif or either complete anchor set changed after relaxation
 
 Default split:
-    grouped independently within NP and SLAB by initial site.
+    fixed split supplied in paper_splits/.
 """
 
 import copy
 import json
+import os
 import os
 import random
 from collections import Counter, defaultdict
@@ -59,11 +60,23 @@ from torch_geometric.nn import global_add_pool, MessagePassing
 # SETTINGS
 # ============================================================
 
-NP_INITIAL_EXTXYZ_FILE = "../datasets/dataset_NPs_retention_model_ini_stru.extxyz"
-NP_FINAL_EXTXYZ_FILE = "../datasets/dataset_NPs_retention_model_relax_stru.extxyz"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REFERENCE_DATASET_DIR = "../datasets"
 
-SLAB_INITIAL_EXTXYZ_FILE = "../datasets/dataset_SLABs_retention_model_ini_stru.extxyz"
-SLAB_FINAL_EXTXYZ_FILE = "../datasets/dataset_SLABs_retention_model_relax_stru.extxyz"
+# Initial candidates use MACE-relaxed bare Ni with the adsorbates placed at
+# the proposed sites. DFT-relaxed structures determine the retention labels.
+NP_INITIAL_EXTXYZ_FILE = os.path.join(
+    REFERENCE_DATASET_DIR, "dataset_NPs_retention_model_ini_stru.extxyz"
+)
+NP_FINAL_EXTXYZ_FILE = os.path.join(
+    REFERENCE_DATASET_DIR, "dataset_NPs_retention_model_relax_stru.extxyz"
+)
+SLAB_INITIAL_EXTXYZ_FILE = os.path.join(
+    REFERENCE_DATASET_DIR, "dataset_SLABs_retention_model_ini_stru.extxyz"
+)
+SLAB_FINAL_EXTXYZ_FILE = os.path.join(
+    REFERENCE_DATASET_DIR, "dataset_SLABs_retention_model_relax_stru.extxyz"
+)
 
 # ------------------------------------------------------------
 # Initial candidate identity
@@ -86,27 +99,27 @@ ID_TO_DOMAIN = {v: k for k, v in DOMAIN_TO_ID.items()}
 # objective when both domains are present in a batch.
 DOMAIN_LOSS_WEIGHT = {"NP": 0.80, "SLAB": 0.20}
 
-MODEL_OUT = "retention_model.pt"
-STATS_OUT = "retention_statistics.json"
+MODEL_OUT = os.path.join(SCRIPT_DIR, "retention_model.pt")
+STATS_OUT = os.path.join(SCRIPT_DIR, "retention_statistics.json")
 
 # ------------------------------------------------------------
 # Reproducible train-validation split
 # ------------------------------------------------------------
 # TRAINING_SEED controls weight initialization, DataLoader shuffling, dropout, etc.
-TRAINING_SEED = 10
+TRAINING_SEED = 32
 
 # SPLIT_SEED controls generation of a new grouped split.
 SPLIT_SEED = 32
 
-# To reproduce the paper, use the supplied split (USE_FIXED_SPLIT = True), so
-# every run uses the same frame identities. If FIXED_SPLIT_FILE does not exist,
-# the script creates it from SPLIT_SEED; subsequent runs load it. Set
-# USE_FIXED_SPLIT = False for a new grouped split.
+# For ablation or random-seed comparisons, set USE_FIXED_SPLIT=True so every run
+# uses the same frame identities. If FIXED_SPLIT_FILE does not exist, the script
+# creates it from SPLIT_SEED; subsequent runs load it.
+# The checkpoint we provide was trained with a fixed split to compare its performance relative to the DFT-geometry case.
 FIXED_SPLIT_FILE = "paper_splits/retention_checkpoint_split.json"
 USE_FIXED_SPLIT = True
 
 # Every run also saves a record of its active split here.
-SPLIT_OUT = "split_used_this_run.json"
+SPLIT_OUT = os.path.join(SCRIPT_DIR, "split_used_this_run.json")
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -188,20 +201,22 @@ HIDDEN_DIM = 64
 # NP and slab are split independently with the same grouping rule.
 SPLIT_MODE = "initial_site"
 
-# "loss" or "balanced_accuracy".
-# For this binary probability model, loss is the recommended default because
-# ordinary (unweighted) BCE is a proper probabilistic scoring rule.
-# NP and SLAB validation values are averaged so that one domain cannot hide poor
-# performance in the other simply by containing more data.
-EARLY_STOPPING_METRIC = "loss"
+# "loss", "balanced_accuracy" or "f1_at_selection".
+# Checkpoints are selected on the F1 of the retained class at the operating
+# threshold SELECTION_THRESHOLD, the setting in which the classifier is used for
+# screening (BCE-loss selection gave equally good rankings but systematically
+# lower probabilities). Only the NP validation value is used (see domain_macro_value).
+EARLY_STOPPING_METRIC = "f1_at_selection"
+SELECTION_THRESHOLD = 0.80
 
 # The binary objective uses unweighted BCE so the output can be interpreted as a
 # retained-site probability at the threshold below.
 BINARY_THRESHOLD = 0.50
 
 # Pooling
-POOL_SIGMA = 1.0
-ANCHOR_BOOST = 1.0
+POOL_SIGMA = 1.0  # decay length (Å) of the anchor-centred pooling weights
+ANCHOR_BOOST = 0.5  # additional pooling weight of the anchor atoms
+POOLING_MODE = "local"
 
 # ============================================================
 # MOTIF AND BINARY-LABEL DEFINITIONS
@@ -1261,6 +1276,49 @@ def build_dataset(
     return dataset, metadata
 
 
+def restrict_to_fixed_frame_universe(
+    dataset,
+    metadata,
+    fixed_domain_info: dict,
+    domain_label: str,
+):
+    """Keep exactly the source frames represented by the fixed split.
+
+    The DFT initial geometry can make a frame pass the adsorption-state filter
+    even when the corresponding ML initial geometry was rejected. Such frames
+    must be excluded so architecture and seed tests retain the exact fixed
+    sample universe. Conversely, every saved split frame must still be present.
+    """
+    allowed_frames = {
+        int(value)
+        for key in ("train_frame_idx", "val_frame_idx")
+        for value in fixed_domain_info[key]
+    }
+    current_frames = {int(meta["frame_idx"]) for meta in metadata}
+
+    missing_frames = allowed_frames - current_frames
+    if missing_frames:
+        raise RuntimeError(
+            f"{domain_label}: {len(missing_frames)} fixed-split frames are "
+            f"absent after filtering: {sorted(missing_frames)[:20]}"
+        )
+
+    excluded_frames = sorted(current_frames - allowed_frames)
+    if excluded_frames:
+        print(
+            f"  {domain_label}: excluding {len(excluded_frames)} otherwise-"
+            "valid frames absent from the fixed sample universe: "
+            f"{excluded_frames[:20]}"
+        )
+
+    kept = [
+        (data, meta)
+        for data, meta in zip(dataset, metadata)
+        if int(meta["frame_idx"]) in allowed_frames
+    ]
+    return [item[0] for item in kept], [item[1] for item in kept]
+
+
 # ============================================================
 # SPLITTING
 # ============================================================
@@ -1630,6 +1688,11 @@ def run_epoch(model, loader, optimizer=None):
             1, domain_loss_count[domain_id]
         )
         domain_metrics["n"] = int(mask.sum())
+        domain_metrics["f1_at_selection"] = binary_metrics(
+            labels_np[mask],
+            probs_np[mask],
+            threshold=SELECTION_THRESHOLD,
+        )["f1_retained"]
         per_domain[domain_label] = domain_metrics
 
     metrics["per_domain"] = per_domain
@@ -1681,15 +1744,13 @@ def evaluate_per_motif_by_domain(model, loader) -> dict:
 
 
 def domain_macro_value(metrics: dict, metric_name: str) -> float:
-    """Average the selected validation metric across NP and SLAB."""
-    values = []
-    for domain_label in ["NP", "SLAB"]:
-        if domain_label in metrics["per_domain"]:
-            values.append(float(metrics["per_domain"][domain_label][metric_name]))
-
-    if not values:
-        raise RuntimeError("No domain metrics available for early stopping.")
-    return float(np.mean(values))
+    """Early-stopping value: the nanocluster (NP) validation metric only. The surface
+    data contain few distinct input graphs, so the surface validation configurations are
+    of site types absent from training; they are not used for model selection. Surface
+    performance is assessed on the external slab systems."""
+    if "NP" not in metrics["per_domain"]:
+        raise RuntimeError("No NP validation metrics available for early stopping.")
+    return float(metrics["per_domain"]["NP"][metric_name])
 
 
 def is_better(current_value: float, best_value: float, metric_name: str) -> bool:
@@ -1974,6 +2035,14 @@ def main():
             domain_label,
         )
 
+        if fixed_split_loaded:
+            dataset, metadata = restrict_to_fixed_frame_universe(
+                dataset,
+                metadata,
+                fixed_split_info["domains"][domain_label],
+                domain_label,
+            )
+
         if len(dataset) == 0:
             raise RuntimeError(f"No usable {domain_label} samples were built.")
 
@@ -2135,7 +2204,7 @@ def main():
             f"bal_acc={val_metrics['balanced_accuracy']:.4f} | "
             f"NP={val_np.get('balanced_accuracy', 0.0):.4f} "
             f"SLAB={val_slab.get('balanced_accuracy', 0.0):.4f} | "
-            f"domain-macro-{EARLY_STOPPING_METRIC}={val_domain_macro:.4f}"
+            f"NP-{EARLY_STOPPING_METRIC}={val_domain_macro:.4f}"
         )
 
         if is_better(val_domain_macro, best_value, EARLY_STOPPING_METRIC):
@@ -2178,6 +2247,10 @@ def main():
                     for domain_label in ["NP", "SLAB"]
                 },
                 "settings": {
+                    "SMOOTH_EDGE_ENVELOPE": "cosine",
+                    "SMOOTH_WIDTH": SMOOTH_WIDTH,
+                    "SMOOTH_NODE_CUTOFF": "hard (not smoothed)",
+                    "SELECTION_THRESHOLD": SELECTION_THRESHOLD,
                     "NP_INITIAL_EXTXYZ_FILE": NP_INITIAL_EXTXYZ_FILE,
                     "NP_FINAL_EXTXYZ_FILE": NP_FINAL_EXTXYZ_FILE,
                     "SLAB_INITIAL_EXTXYZ_FILE": SLAB_INITIAL_EXTXYZ_FILE,
@@ -2215,10 +2288,11 @@ def main():
                     "CN_FEATURE": "local_subgraph_PBC_aware",
                     "LOSS": "BCEWithLogitsLoss",
                     "DOMAIN_LOSS_WEIGHT": DOMAIN_LOSS_WEIGHT,
+                    "POOLING": POOLING_MODE,
                     "CLASS_WEIGHTING": False,
                     "BINARY_THRESHOLD": float(BINARY_THRESHOLD),
                     "EARLY_STOPPING_METRIC": EARLY_STOPPING_METRIC,
-                    "EARLY_STOPPING_DOMAIN_AGGREGATION": "mean_NP_SLAB",
+                    "EARLY_STOPPING_DOMAIN_AGGREGATION": "NP_only",
                     "TRAINING_DOMAIN_LOSS_AGGREGATION": "weighted_present_domains_per_batch",
                     "DOMAIN_USED_AS_GRAPH_FEATURE": False,
                     "TRAINING_SEED": int(TRAINING_SEED),
@@ -2240,7 +2314,7 @@ def main():
 
     torch.save(best_state, MODEL_OUT)
     print(
-        f"\nBest validation domain-macro {EARLY_STOPPING_METRIC}: " f"{best_value:.6f}"
+        f"\nBest NP validation {EARLY_STOPPING_METRIC}: " f"{best_value:.6f}"
     )
     print(f"Saved model to: {MODEL_OUT}")
 
@@ -2357,6 +2431,65 @@ def main():
     with open(SPLIT_OUT, "w") as handle:
         json.dump(split_info, handle, indent=2)
     print(f"Saved split info to: {SPLIT_OUT}")
+
+
+# ============================================================
+# SMOOTH EDGE CUTOFF (cosine envelope)
+# ============================================================
+# Edges are kept up to r_on + SMOOTH_WIDTH, where r_on is the usual edge cutoff
+# (4.0 A for nanoclusters, 4.5 A for surfaces). Each edge carries its Gaussian
+# distance expansion plus the envelope value f(d) (1 below r_on, cosine decay to 0
+# at r_on + SMOOTH_WIDTH); messages are multiplied by f(d), and the neighbour-count
+# node feature becomes sum_j f(d_ij). Graph inputs therefore change continuously
+# with the geometry. Everything else (node set, features, model, training) is unchanged.
+SMOOTH_WIDTH = 0.5
+
+
+def smooth_envelope(d, r_on):
+    t = np.clip((np.asarray(d, dtype=float) - r_on) / SMOOTH_WIDTH, 0.0, 1.0)
+    return 0.5 * (np.cos(np.pi * t) + 1.0)
+
+
+def compute_coordination_numbers(ni_positions, cell=None, pbc=None, cutoff=EDGE_CUTOFF):
+    if isinstance(cell, (int, float)) and pbc is None:      # M5 positional call (positions, cutoff)
+        cutoff, cell = float(cell), None
+    pos = np.asarray(ni_positions, dtype=float)
+    if cell is not None and pbc is not None and np.any(pbc) and "distance_pbc" in globals():
+        n = len(pos)
+        d = np.array([[distance_pbc(pos[j], pos[i], cell, pbc) for j in range(n)] for i in range(n)])
+    else:
+        d = np.linalg.norm(pos[:, None] - pos[None], axis=-1)
+    f = smooth_envelope(d, cutoff)
+    np.fill_diagonal(f, 0.0)
+    return f.sum(axis=1).astype(np.float32)
+
+
+def build_edges_and_edge_attr(local_positions, cell=None, pbc=None, cutoff=None):
+    if isinstance(cell, (int, float)) and cutoff is None:  # M5 positional call (positions, cutoff)
+        cutoff, cell = float(cell), None
+    cutoff = EDGE_CUTOFF if cutoff is None else float(cutoff)
+    pos = np.asarray(local_positions, dtype=float)
+    d = np.linalg.norm(pos[:, None] - pos[None], axis=-1)
+    np.fill_diagonal(d, np.inf)
+    src, dst = np.nonzero(d < cutoff + SMOOTH_WIDTH)
+    if len(src) == 0:
+        raise ValueError("No edges found. Try increasing EDGE_CUTOFF.")
+    dist = d[src, dst]
+    attr = np.hstack([gaussian_distance_expansion(dist.astype(np.float32)),
+                      smooth_envelope(dist, cutoff)[:, None]])
+    return (torch.tensor(np.vstack([src, dst]), dtype=torch.long),
+            torch.tensor(attr, dtype=torch.float))
+
+
+class _SmoothEdgeGatedConv(EdgeGatedConv):
+    # PyG inspects message() when the class is defined, so the envelope is added in a subclass.
+    def message(self, x_i, x_j, edge_attr):
+        m_ij = self.edge_mlp(torch.cat([x_i, x_j, edge_attr], dim=-1))
+        return self.att_mlp(m_ij) * m_ij * edge_attr[:, -1:]
+
+
+EdgeGatedConv = _SmoothEdgeGatedConv  # BareSiteGCNN looks this name up when it is instantiated
+# ============================================================
 
 
 if __name__ == "__main__":

@@ -17,6 +17,11 @@ threefold hollow (`H`), and fourfold/folded (`F`). A two-letter motif gives the
 O site first and the H* site second; for example, `BH` denotes O on a bridge
 and H* in a threefold hollow.
 
+> **Versions.** This version of the repository contains the final models and data of the
+> manuscript submitted for publication. The models and results reported in the current
+> arXiv version ([arXiv:2611.20706](https://doi.org/10.48550/arXiv.2611.20706)) are available
+> under the release tag [`v2.0`](https://github.com/mmonti00/adsorbate-free_GNN_Ni_NPs/tree/v2.0).
+
 ## Repository contents
 
 | Path | Contents |
@@ -32,6 +37,22 @@ and H* in a threefold hollow.
 
 Here and in the code, `NP` denotes a finite Ni nanocluster/nanoparticle and
 `SLAB` denotes a periodic surface.
+
+## Released models
+
+Both GNNs build their input graph from the bare Ni structure and the O/H anchor
+sets only. Ni–Ni edges are weighted with a smooth cosine cutoff: the weight is 1
+below r_edge (4.0 Å for nanoclusters, 4.5 Å for periodic surfaces) and decays to 0
+at r_edge + 0.5 Å. It is added as an edge feature, multiplies each message, and
+defines the coordination-number node feature. The local environment is selected
+with a hard cutoff of 5.5 Å (nanoclusters) or 6.0 Å (surfaces).
+
+| Checkpoint (`models_checkpoints/`) | Model |
+|---|---|
+| `M5_energy_model.pt` | Nanocluster-only energy model (Ni25–Ni50), MACE-relaxed inputs, training seed 20. |
+| `M6_energy_model.pt` | Final adsorption-energy model (M6-MACE): fine-tuned from M5 on nanocluster and Ni(111)/Ni(100) surface data; three edge-gated message-passing layers, hidden dimension 128, global plus O/H-centred pooling; training seed 20; checkpoint selected from epoch 30 onward on the mean of the nanocluster and surface validation MAEs. |
+| `M6_energy_model_from_scratch.pt` | Same architecture and split as M6, trained without M5 initialization (baseline control). |
+| `retention_model.pt` | Motif-retention classifier: same encoder with hidden dimension 64, O/H-centred pooling (σ = 1.0 Å, anchor boost 0.5), separate nanocluster and surface heads; MACE-relaxed inputs; training seed 32; checkpoint selected on the nanocluster F1 at the screening threshold s_ret = 0.80. |
 
 ## Installation
 
@@ -74,18 +95,28 @@ for direct comparison.
 
 | Dataset | Configurations |
 |---|---:|
-| M5 nanoclusters | 1,752 |
-| M6 nanoclusters | 1,865 |
+| M5 nanoclusters | 1,749 |
+| M6 nanoclusters | 1,861 |
 | M6 periodic surfaces | 216 |
-| M6 total | 2,081 |
+| M6 total | 2,077 |
+
+All splits are grouped: configurations whose model-input graphs agree within
+0.02 Å (maximum deviation of node features and inter-node distances after node
+matching, evaluated with both the DFT- and the MACE-relaxed geometries) are
+always placed in the same subset, so no validation configuration has a
+near-duplicate in the training set.
 
 The exact M6 split used for the released paper checkpoint is:
 
 | Domain | Training | Validation | Total |
 |---|---:|---:|---:|
-| Nanoclusters | 1,490 | 375 | 1,865 |
-| Periodic surfaces | 169 | 47 | 216 |
-| **All** | **1,659** | **422** | **2,081** |
+| Nanoclusters | 1,485 | 376 | 1,861 |
+| Periodic surfaces | 178 | 38 | 216 |
+| **All** | **1,663** | **414** | **2,077** |
+
+The M5 checkpoint uses the same nanocluster split restricted to the M5 frames
+(1,393 training, 356 validation;
+`training_scripts/paper_splits/M5_energy_model_paper_split.json`).
 
 This membership is stored in
 `training_scripts/paper_splits/M6_energy_model_paper_split.json`. The matching
@@ -101,9 +132,9 @@ checkpoint split contains:
 
 | Domain | Training | Validation | Valid total |
 |---|---:|---:|---:|
-| Nanoclusters | 4,504 | 1,154 | 5,658 |
-| Periodic surfaces | 203 | 65 | 268 |
-| **All** | **4,707** | **1,219** | **5,926** |
+| Nanoclusters | 4,500 | 1,158 | 5,658 |
+| Periodic surfaces | 210 | 58 | 268 |
+| **All** | **4,710** | **1,216** | **5,926** |
 
 The exact membership is stored in
 `training_scripts/paper_splits/retention_checkpoint_split.json`.
@@ -141,11 +172,14 @@ python train_M6_energy_model.py
 ```
 
 By default, M6 is fine-tuned from the released M5 checkpoint. Nanocluster and
-surface samples have regression weights of 1 and 4, respectively. Setting
-`FINE_TUNE = False` trains the same architecture from scratch on the same split;
-this reproduces the M6-MACE (from scratch) control of the baseline comparison
-(`models_checkpoints/M6_energy_model_from_scratch.pt`, early stopping after 267
-epochs).
+surface samples have regression weights of 1 and 4, respectively. Both M6 runs
+select checkpoints from epoch 30 onward using the equal-weight mean of the
+unweighted nanocluster and slab validation MAEs, with an early-stopping
+patience of 25 epochs.
+
+Setting `FINE_TUNE = False` trains the same architecture from scratch on the
+same split. The released from-scratch run selected epoch 132 and stopped at
+epoch 157. Its checkpoint is `models_checkpoints/M6_energy_model_from_scratch.pt`.
 
 ### Retention model
 
@@ -203,10 +237,18 @@ Before running it, review the **USER SETTINGS** block. At minimum, set:
 - `USE_RETENTION_MODEL`, depending on whether retention scores are
   required.
 
-These geometric settings are deliberately not inferred automatically. For the
-surface calculations in the paper, the accepted O/H-site separation window was
-selected for the specific system (approximately 1.4–5.5 Å); use the values
-appropriate to the geometry being reproduced. The domain used by the GNN is
+The defaults are those used for the nanoclusters. For both periodic test
+surfaces, the paper used `SURFACE_METHOD = "cn"`,
+`INCLUDE_SQUARE_DERIVED_HOLLOW = False`, `MIN_SITE_DIST = 1.4`,
+`MAX_SITE_DIST = 6.5`, and `SCORE_NEAR_ONLY = True`.
+
+| Surface | `INCLUDE_HOLLOW4` | `PAIR_DISTANCE_SPLIT` (Å) | Scored O/H site separation (Å) |
+|---|---|---:|---:|
+| Ni(111)-4×3 | `False` | 5.0 | 1.4–5.0 |
+| Ni(100)-4×4 | `True` | 5.1 | 1.4–5.1 |
+
+With near-only screening enabled, `PAIR_DISTANCE_SPLIT` sets the upper limit
+for scored pairs. The domain used by the GNN is
 determined from the structure's PBC flags. For periodic surfaces, an O/H site
 pair whose separation lies exactly at half a lattice vector has two equally
 close periodic images; when these give different local graphs, the bare anchor
@@ -254,7 +296,8 @@ python test_systems/analysis_energy_test_systems.py
 python test_systems/analysis_retention_test_systems.py
 ```
 
-The first command writes `absolute_relative_energies.pdf` and `rankings.pdf` in
+The first command writes `absolute_relative_energies.pdf`, `rankings.pdf` and
+`rankings_tied_5meV.pdf` (energies within 5 meV treated as ties) in
 `test_systems/`; the second writes `retention_confusion_matrix.pdf`.
 
 `test_systems/NPs_prediction_only/` contains prediction-only ranked candidates

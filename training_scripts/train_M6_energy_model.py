@@ -43,13 +43,13 @@ from torch_geometric.nn import global_mean_pool, global_add_pool, MessagePassing
 # INPUTS, OUTPUTS, AND MODEL SETTINGS
 # ============================================================
 
-# Adsorbate-containing configurations and adsorption-energy targets. Set the
-# slab path to None for nanoparticle-only training.
-NP_EXTXYZ_FILE = "../datasets/dataset_NPs_M6_energy_model.extxyz"
-SLAB_EXTXYZ_FILE = "../datasets/dataset_SLABs_M6_energy_model.extxyz"
+# Adsorbate-containing configurations and DFT adsorption-energy targets.
+DATA_DIR = "../datasets"
+NP_EXTXYZ_FILE = f"{DATA_DIR}/dataset_NPs_M6_energy_model.extxyz"
+SLAB_EXTXYZ_FILE = f"{DATA_DIR}/dataset_SLABs_M6_energy_model.extxyz"
 
-# To reproduce the paper, use the supplied split. Set to None for a new seeded
-# stratified split.
+# Fixed training/validation split used in the paper. Configurations whose input graphs
+# are equivalent (within 0.02 Å, see the SI) are always assigned to the same subset.
 FIXED_SPLIT_JSON = "paper_splits/M6_energy_model_paper_split.json"
 
 # Generated split files.
@@ -67,6 +67,7 @@ STATS_OUT = "M6_energy_model_dataset_stats.json"
 # Initialize M6 from the nanoparticle-only M5 energy model. Set FINE_TUNE to
 # False to train the same architecture from scratch.
 FINE_TUNE = True
+# Initialize from the released M5-MACE checkpoint trained with seed 20.
 PRETRAINED_MODEL_PATH = "../models_checkpoints/M5_energy_model.pt"
 
 # When True, freeze the three message-passing layers and optimize only the
@@ -96,7 +97,7 @@ INITIAL_NI_FILES = {
 
 TARGET_ENERGY_LABEL = "energy"
 
-SEED = 32
+SEED = 20  # training seed of the released model
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # --- Adsorbate and anchor definitions ---
@@ -164,12 +165,14 @@ RBF_GAMMA = 10.0
 BATCH_SIZE = 32
 LR = 3e-4 if FINE_TUNE else 8e-4
 WEIGHT_DECAY = 1e-6
-# From scratch (FINE_TUNE = False), training is ended by early stopping well
-# before this limit; the SI control model stopped after 267 epochs.
 EPOCHS = 100 if FINE_TUNE else 1000
 VAL_FRACTION_NP = 0.20
 VAL_FRACTION_SLAB = 0.20
 EARLY_STOPPING_PATIENCE = 25 if FINE_TUNE else 25
+# Begin checkpoint selection and early-stopping patience at this epoch.
+MIN_SELECTION_EPOCH = 30
+# Score checkpoints using a weighted mean of the two domain validation MAEs.
+SELECTION_NP_WEIGHT = 0.5
 HIDDEN_DIM = 128
 
 # Per-sample regression weights balance the smaller slab dataset.
@@ -1703,6 +1706,8 @@ def main():
         generator=train_generator,
     )
     val_loader = DataLoader(val_dataset, batch_size=BATCH_SIZE, shuffle=False)
+    val_np_loader = DataLoader(domain_splits["NP"]["val_dataset"], batch_size=BATCH_SIZE, shuffle=False)
+    val_slab_loader = DataLoader(domain_splits["SLAB"]["val_dataset"], batch_size=BATCH_SIZE, shuffle=False)
 
     node_dim = all_dataset[0].x.shape[1]
     edge_dim = all_dataset[0].edge_attr.shape[1]
@@ -1749,8 +1754,11 @@ def main():
         train_metrics = run_epoch(model, train_loader, optimizer=optimizer)
         val_metrics = run_epoch(model, val_loader, optimizer=None)
 
-        # Use the unweighted validation MAE for model selection.
-        val_score = val_metrics["mae"]
+        # Checkpoint selection: weighted mean of the nanocluster and slab validation
+        # MAEs (SELECTION_NP_WEIGHT), considered from epoch MIN_SELECTION_EPOCH onward.
+        val_np_metrics = run_epoch(model, val_np_loader, optimizer=None)
+        val_slab_metrics = run_epoch(model, val_slab_loader, optimizer=None)
+        val_score = SELECTION_NP_WEIGHT * val_np_metrics["mae"] + (1.0 - SELECTION_NP_WEIGHT) * val_slab_metrics["mae"]
 
         print(
             f"Epoch {epoch:03d} | "
@@ -1759,10 +1767,12 @@ def main():
             f"Train wMAE: {train_metrics['weighted_mae']:.6f} eV | "
             f"Val Loss: {val_metrics['loss']:.6f} | "
             f"Val MAE: {val_metrics['mae']:.6f} eV | "
+            f"Val NP MAE: {val_np_metrics['mae']:.6f} eV | "
+            f"Val SLAB MAE: {val_slab_metrics['mae']:.6f} eV | Score: {val_score:.6f} | "
             f"Val wMAE: {val_metrics['weighted_mae']:.6f} eV"
         )
 
-        if val_score < best_val_score:
+        if epoch >= MIN_SELECTION_EPOCH and val_score < best_val_score:
             best_val_score = val_score
             best_state = {
                 "model_state_dict": copy.deepcopy(model.state_dict()),
@@ -1782,6 +1792,11 @@ def main():
                 "domain_labels": all_domain_labels,
                 "combined_labels": combined_labels,
                 "settings": {
+                    "SMOOTH_EDGE_ENVELOPE": "cosine",
+                    "SMOOTH_WIDTH": SMOOTH_WIDTH,
+                    "SMOOTH_NODE_CUTOFF": "hard (not smoothed)",
+                    "MIN_SELECTION_EPOCH": MIN_SELECTION_EPOCH,
+                    "SELECTION_NP_WEIGHT": SELECTION_NP_WEIGHT,
                     "NP_EXTXYZ_FILE": NP_EXTXYZ_FILE,
                     "SLAB_EXTXYZ_FILE": SLAB_EXTXYZ_FILE,
                     "FIXED_SPLIT_JSON": FIXED_SPLIT_JSON,
@@ -1790,7 +1805,7 @@ def main():
                     "NP_SAMPLE_WEIGHT": NP_SAMPLE_WEIGHT,
                     "SLAB_SAMPLE_WEIGHT": SLAB_SAMPLE_WEIGHT,
                     "FINE_TUNE": FINE_TUNE,
-                    "PRETRAINED_MODEL_PATH": PRETRAINED_MODEL_PATH,
+                    "PRETRAINED_MODEL_PATH": PRETRAINED_MODEL_PATH if FINE_TUNE else None,
                     "FREEZE_MESSAGE_PASSING": FREEZE_MESSAGE_PASSING,
                     "NI_O_CUTOFF": NI_O_CUTOFF,
                     "NI_O_FOLDED_CUTOFF": NI_O_FOLDED_CUTOFF,
@@ -1828,6 +1843,8 @@ def main():
                 },
                 "best_val_score": best_val_score,
                 "best_val_mae_eV": val_metrics["mae"],
+                "best_val_np_mae_eV": val_np_metrics["mae"],
+                "model_selection": "Weighted mean of nanocluster and slab validation MAEs",
                 "best_val_weighted_mae_eV": val_metrics["weighted_mae"],
                 "train_metrics": train_metrics,
                 "val_metrics": val_metrics,
@@ -1835,7 +1852,7 @@ def main():
                 "val_by_domain_group_motif": evaluate_by_domain(model, val_dataset, val_metadata),
             }
             patience_counter = 0
-        else:
+        elif epoch >= MIN_SELECTION_EPOCH:
             patience_counter += 1
 
         if patience_counter >= EARLY_STOPPING_PATIENCE:
@@ -1882,6 +1899,65 @@ def main():
     print(f"Saved dataset statistics to: {STATS_OUT}")
     print(f"Best validation MAE: {best_state['best_val_mae_eV']:.6f} eV")
     print(f"Best validation weighted MAE: {best_state['best_val_weighted_mae_eV']:.6f} eV")
+
+# ============================================================
+# SMOOTH EDGE CUTOFF (cosine envelope)
+# ============================================================
+# Edges are kept up to r_on + SMOOTH_WIDTH, where r_on is the usual edge cutoff
+# (4.0 A for nanoclusters, 4.5 A for surfaces). Each edge carries its Gaussian
+# distance expansion plus the envelope value f(d) (1 below r_on, cosine decay to 0
+# at r_on + SMOOTH_WIDTH); messages are multiplied by f(d), and the neighbour-count
+# node feature becomes sum_j f(d_ij). Graph inputs therefore change continuously
+# with the geometry. Everything else (node set, features, model, training) is unchanged.
+SMOOTH_WIDTH = 0.5
+
+
+def smooth_envelope(d, r_on):
+    t = np.clip((np.asarray(d, dtype=float) - r_on) / SMOOTH_WIDTH, 0.0, 1.0)
+    return 0.5 * (np.cos(np.pi * t) + 1.0)
+
+
+def compute_coordination_numbers(ni_positions, cell=None, pbc=None, cutoff=EDGE_CUTOFF):
+    if isinstance(cell, (int, float)) and pbc is None:      # M5 positional call (positions, cutoff)
+        cutoff, cell = float(cell), None
+    pos = np.asarray(ni_positions, dtype=float)
+    if cell is not None and pbc is not None and np.any(pbc) and "distance_pbc" in globals():
+        n = len(pos)
+        d = np.array([[distance_pbc(pos[j], pos[i], cell, pbc) for j in range(n)] for i in range(n)])
+    else:
+        d = np.linalg.norm(pos[:, None] - pos[None], axis=-1)
+    f = smooth_envelope(d, cutoff)
+    np.fill_diagonal(f, 0.0)
+    return f.sum(axis=1).astype(np.float32)
+
+
+def build_edges_and_edge_attr(local_positions, cell=None, pbc=None, cutoff=None):
+    if isinstance(cell, (int, float)) and cutoff is None:  # M5 positional call (positions, cutoff)
+        cutoff, cell = float(cell), None
+    cutoff = EDGE_CUTOFF if cutoff is None else float(cutoff)
+    pos = np.asarray(local_positions, dtype=float)
+    d = np.linalg.norm(pos[:, None] - pos[None], axis=-1)
+    np.fill_diagonal(d, np.inf)
+    src, dst = np.nonzero(d < cutoff + SMOOTH_WIDTH)
+    if len(src) == 0:
+        raise ValueError("No edges found. Try increasing EDGE_CUTOFF.")
+    dist = d[src, dst]
+    attr = np.hstack([gaussian_distance_expansion(dist.astype(np.float32)),
+                      smooth_envelope(dist, cutoff)[:, None]])
+    return (torch.tensor(np.vstack([src, dst]), dtype=torch.long),
+            torch.tensor(attr, dtype=torch.float))
+
+
+class _SmoothEdgeGatedConv(EdgeGatedConv):
+    # PyG inspects message() when the class is defined, so the envelope is added in a subclass.
+    def message(self, x_i, x_j, edge_attr):
+        m_ij = self.edge_mlp(torch.cat([x_i, x_j, edge_attr], dim=-1))
+        return self.att_mlp(m_ij) * m_ij * edge_attr[:, -1:]
+
+
+EdgeGatedConv = _SmoothEdgeGatedConv  # BareSiteGCNN looks this name up when it is instantiated
+# ============================================================
+
 
 if __name__ == "__main__":
     main()
