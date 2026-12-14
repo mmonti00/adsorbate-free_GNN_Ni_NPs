@@ -1,5 +1,5 @@
 133
-Lattice="25.0 0.0 0.0 0.0 25.0 0.0 0.0 0.0 25.0" Properties=species:S:1:pos:R:3 config_label=Ni130_rank00015_BH motif_label=BH o_anchor="54 59" h_anchor="52 67 99" o_h_site_distance_A=3.0186 source_rank=15 candidate_id=24047 pred_Eads_eV=-1.56577063 retention_probability=0.805496 pbc="F F F"
+Lattice=25.000000 0.000000 0.000000 0.000000 25.000000 0.000000 0.000000 0.000000 25.000000
 Ni      12.01236353      12.01594161      10.96297508
 Ni      10.92436387      12.57260877      13.14402712
 Ni      15.85632927      10.98586569      10.30693975

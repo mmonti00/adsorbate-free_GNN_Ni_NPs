@@ -1,5 +1,5 @@
 99
-Lattice="4.91459842057885 8.512334163240325 1.6e-15 -11.05784644630241 6.384250622430244 0.0 0.0 0.0 24.076516842212595" Properties=species:S:1:pos:R:3:move_mask:L:1 source_rank=1945
+Lattice="4.91459842057885 8.512334163240325 1.6e-15 -11.05784644630241 6.384250622430244 0.0 0.0 0.0 24.076516842212595" Properties=species:S:1:pos:R:3:move_mask:L:1 source_rank=1945 candidate_id=10267 motif=HB o_anchor_idx="[82, 91, 94]" h_anchor_idx="[83, 95]" pred_Eads_eV=-0.7884019 pbc_aligned_site_distance_A=4.6513 pbc="T T T"
 Ni      -1.22820731       2.12774923       8.99705000  F
 Ni      -4.91395554       4.25587532       8.99661946  F
 Ni      -8.60015782       6.38369472       8.99689565  F
